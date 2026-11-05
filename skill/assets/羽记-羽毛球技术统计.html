@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>羽记 · 羽毛球技术统计</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.92em' font-size='88'>🏸</text></svg>">
+<meta name="description" content="场边羽毛球记分与技战术统计板：逐球记录得分/失分方式，局制自由设置，实时技术画像。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#14161A;
+  --panel:#1C1F26;
+  --panel-2:#22262E;
+  --ink:#EDECE2;
+  --ink-dim:#9EA2A8;
+  --court:#35B36B;        /* 我方·场地绿 */
+  --court-deep:#1F7A48;
+  --cork:#E2583C;         /* 对方·球头红 */
+  --cork-deep:#A63A24;
+  --shuttle:#DFF24B;      /* 荧光黄·指示灯 */
+  --line-soft:rgba(237,236,226,.14);
+  --line-strong:rgba(237,236,226,.55);
+  --win-glow:rgba(53,179,107,.16);
+  --lose-glow:rgba(226,88,60,.16);
+  --radius:14px;
+  --display:'Barlow Condensed','Arial Narrow','Impact',sans-serif;
+  --body:system-ui,-apple-system,'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;
+  --mono:ui-monospace,'SF Mono',Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--night);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;min-height:100vh}
+/* 场馆地板纹理 */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+   radial-gradient(1200px 600px at 50% -10%, rgba(53,179,107,.07), transparent 60%),
+   linear-gradient(180deg, rgba(255,255,255,.015) 0 50%, rgba(0,0,0,.18) 50% 100%);
+  background-size:auto, 100% 46px}
+main,header{position:relative;z-index:1}
+a{color:inherit}
+button{font-family:inherit;cursor:pointer;color:inherit;border:none;background:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--shuttle);outline-offset:2px;border-radius:4px}
+input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
+::placeholder{color:#6B7076}
+
+/* ============ 顶栏 ============ */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(20,22,26,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line-soft)}
+.topbar::after{content:'';display:block;height:0;border-bottom:1px solid var(--line-soft);margin-top:3px}
+.topbar-inner{max-width:1200px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;justify-content:space-between}
+.brand{display:flex;align-items:baseline;gap:10px;text-decoration:none}
+.brand b{font-family:var(--display);font-style:italic;font-weight:700;font-size:26px;letter-spacing:1px}
+.brand b em{color:var(--court);font-style:italic}
+.brand small{font-size:11px;color:var(--ink-dim);letter-spacing:.18em}
+.topnav{display:flex;gap:6px}
+.navbtn{padding:8px 14px;border-radius:999px;font-size:14px;color:var(--ink-dim);border:1px solid transparent}
+.navbtn:hover{color:var(--ink)}
+.navbtn.active{color:var(--ink);border-color:var(--line-strong)}
+.navbtn.primary{background:var(--court);color:#0B2013;font-weight:600}
+.navbtn.primary:hover{background:#41C579;color:#0B2013}
+
+/* ============ 通用 ============ */
+.wrap{max-width:1200px;margin:0 auto;padding:18px 16px 90px}
+.eyebrow{font-family:var(--display);font-style:italic;font-weight:600;font-size:14px;letter-spacing:.28em;color:var(--court);text-transform:uppercase}
+h1.page-title{font-family:var(--display);font-style:italic;font-weight:700;font-size:34px;letter-spacing:.5px;margin:2px 0 4px}
+.page-sub{color:var(--ink-dim);font-size:14px;margin-bottom:22px}
+/* 球场双线卡 */
+.card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px;position:relative}
+.card + .card{margin-top:14px}
+.card::after{content:'';position:absolute;inset:5px;border:1px solid rgba(237,236,226,.05);border-radius:9px;pointer-events:none}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.section-head h2{font-family:var(--display);font-style:italic;font-size:20px;font-weight:700;letter-spacing:1px}
+.section-head .note{font-size:12px;color:var(--ink-dim)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:10px;font-size:15px;border:1px solid var(--line-strong);background:var(--panel-2);transition:transform .06s}
+.btn:hover{background:#282C35}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--court);border-color:var(--court);color:#082312;font-weight:700}
+.btn.primary:hover{background:#3FC876}
+.btn.danger{background:var(--cork);border-color:var(--cork);color:#fff;font-weight:700}
+.btn.danger:hover{background:#EC6C50}
+.btn.ghost{background:transparent;border-color:var(--line-soft);color:var(--ink-dim)}
+.btn.ghost:hover{color:var(--ink);border-color:var(--line-strong)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-sm{padding:6px 12px;font-size:13px;border-radius:8px}
+
+/* ============ 表单 ============ */
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1/-1}
+.field label{font-size:13px;color:var(--ink-dim);letter-spacing:.04em}
+.field label b{color:var(--ink)}
+.field input,.field select,.field textarea{background:#171A20;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px}
+.field textarea{resize:vertical;min-height:64px}
+.preset-list{display:flex;flex-direction:column;gap:10px}
+.preset{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid var(--line-soft);background:#171A20;border-radius:12px;padding:13px 15px}
+.preset:hover{border-color:var(--line-strong)}
+.preset.selected{border-color:var(--court);background:linear-gradient(180deg,rgba(53,179,107,.12),rgba(53,179,107,.04))}
+.preset .dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink-dim);flex:none;margin-top:3px;position:relative}
+.preset.selected .dot{border-color:var(--court)}
+.preset.selected .dot::after{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--court)}
+.preset .t{font-family:var(--display);font-style:italic;font-weight:700;font-size:18px;letter-spacing:.5px}
+.preset .d{font-size:12.5px;color:var(--ink-dim);margin-top:2px;line-height:1.5}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--line-soft);color:var(--ink-dim);letter-spacing:.05em;margin-left:8px;vertical-align:2px}
+.tag.hot{border-color:rgba(223,242,75,.5);color:var(--shuttle)}
+.custom-row{display:flex;gap:10px;flex-wrap:wrap}
+.custom-row .field{flex:1;min-width:110px}
+.form-actions{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+
+/* ============ 首页 ============ */
+.hero{padding:34px 0 10px;text-align:center}
+.hero .big{font-family:var(--display);font-style:italic;font-weight:700;font-size:clamp(40px,7vw,72px);line-height:1.05;letter-spacing:1px}
+.hero .big .g{color:var(--court)}.hero .big .r{color:var(--cork)}
+.hero p{color:var(--ink-dim);margin-top:10px;font-size:15px}
+.match-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.match-card{cursor:pointer;transition:border-color .15s}
+.match-card:hover{border-color:var(--line-strong)}
+.scores-line{font-family:var(--display);font-style:italic;font-weight:700;font-size:24px;letter-spacing:1px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.scores-line .sep{color:var(--ink-dim);font-size:18px}
+.vs-pill{font-family:var(--body);font-style:normal;font-size:11px;font-weight:600;letter-spacing:.15em;color:var(--ink-dim);border:1px solid var(--line-soft);border-radius:999px;padding:1px 8px}
+.empty-state{text-align:center;padding:48px 20px;color:var(--ink-dim)}
+.empty-state .shuttle-icon{font-size:44px;margin-bottom:12px;display:block;filter:saturate(.9)}
+.result-badge{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;letter-spacing:.1em}
+.result-badge.win{background:rgba(53,179,107,.18);color:#6FDDA1;border:1px solid rgba(53,179,107,.45)}
+.result-badge.lose{background:rgba(226,88,60,.16);color:#F0937D;border:1px solid rgba(226,88,60,.45)}
+.result-badge.live{background:rgba(223,242,75,.1);color:var(--shuttle);border:1px solid rgba(223,242,75,.4);animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.55}}
+.meta-line{font-size:12.5px;color:var(--ink-dim);display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+
+/* ============ 记分牌（signature） ============ */
+.scoreboard{background:linear-gradient(180deg,#101216,#191C22 55%,#14161B);border:1px solid var(--line-soft);
+  border-radius:16px;padding:22px 22px 16px;position:relative;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.scoreboard::before{content:'';position:absolute;left:50%;top:16px;bottom:16px;width:2px;transform:translateX(-50%);
+  background:var(--line-strong);box-shadow:-3px 0 0 -1px var(--line-soft),3px 0 0 -1px var(--line-soft)}
+.sb-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink-dim);letter-spacing:.06em;margin-bottom:6px;gap:8px;flex-wrap:wrap}
+.sb-meta .event{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-meta .format-pill{border:1px solid var(--line-soft);padding:1px 10px;border-radius:999px;white-space:nowrap}
+.sb-main{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:4px 0 8px}
+.sb-side{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.sb-name{font-family:var(--display);font-style:italic;font-weight:700;font-size:clamp(17px,3.4vw,26px);letter-spacing:1px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-name.a{color:#7BE0A9}.sb-name.b{color:#F49C89}
+.sb-role{font-size:11px;letter-spacing:.3em;color:var(--ink-dim)}
+.sb-score{font-family:var(--display);font-style:italic;font-weight:700;font-size:clamp(70px,15vw,132px);line-height:.95;
+  font-variant-numeric:tabular-nums;letter-spacing:2px}
+.sb-score.a{color:#4ED289;text-shadow:0 0 26px rgba(53,179,107,.35)}
+.sb-score.b{color:#F07B5E;text-shadow:0 0 26px rgba(226,88,60,.32)}
+.sb-score.flash{animation:flash .55s ease-out}
+@keyframes flash{0%{text-shadow:0 0 0 rgba(223,242,75,0);color:var(--shuttle)}100%{}}
+.game-pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:2px 0 12px}
+.game-pill{display:inline-flex;align-items:center;gap:4px;font-family:var(--display);font-style:italic;font-weight:700;font-size:14px;letter-spacing:1px;padding:2px 10px;border-radius:7px;border:1px solid var(--line-soft)}
+.game-pill.gp-a{color:#7BE0A9;border-color:rgba(53,179,107,.45)}
+.game-pill.gp-b{color:#F0937D;border-color:rgba(226,88,60,.45)}
+.game-pill.gp-live{color:var(--shuttle);border-color:rgba(223,242,75,.5)}
+.wins-line{font-size:12px;color:var(--ink-dim);letter-spacing:.1em;white-space:nowrap}
+.wins-line b{font-family:var(--display);font-style:italic;font-size:18px}
+.wins-line .wA{color:#4ED289}.wins-line .wB{color:#F07B5E}
+.sb-mid{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ink-dim);min-width:56px}
+.sb-mid .colon{font-family:var(--display);font-style:italic;font-weight:700;font-size:44px;color:var(--ink-dim);opacity:.6}
+.serve-lamp{display:flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.12em;white-space:nowrap}
+.serve-lamp .lamp{width:11px;height:11px;border-radius:50%;background:#3A3E45;border:1px solid rgba(255,255,255,.15)}
+.serve-lamp.on-a .lamp{background:var(--shuttle);box-shadow:0 0 12px rgba(223,242,75,.9);border-color:var(--shuttle)}
+.scoreboard.sb-serving-a .sb-side.a .sb-role::after{content:''}
+.serve-hint{font-size:11px;color:#6B7076;text-align:center;margin-top:2px}
+.sb-court-pos{display:flex;justify-content:space-between;font-size:11px;color:#565B62;margin-top:4px;letter-spacing:.12em}
+.sb-court-pos span{padding:0 4px}
+
+/* ============ 记录按钮区 ============ */
+.input-zone{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.big-score-btn{border-radius:16px;padding:26px 16px 22px;display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid transparent;transition:transform .06s,filter .15s}
+.big-score-btn:active{transform:scale(.97)}
+.big-score-btn .plus{font-family:var(--display);font-style:italic;font-weight:700;font-size:44px;line-height:1}
+.big-score-btn .lbl{font-size:15px;font-weight:700;letter-spacing:.2em}
+.big-score-btn .who{font-size:13px;opacity:.85;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.big-score-btn.a{background:linear-gradient(160deg,var(--court-deep),rgba(31,122,72,.45));border-color:rgba(53,179,107,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.big-score-btn.a:hover{filter:brightness(1.15)}
+.big-score-btn.b{background:linear-gradient(160deg,var(--cork-deep),rgba(166,58,36,.45));border-color:rgba(226,88,60,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.big-score-btn.b:hover{filter:brightness(1.15)}
+.live-toolbar{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.live-toolbar .spacer{flex:1}
+.last-point{font-size:13px;color:var(--ink-dim);padding:6px 12px;border:1px dashed var(--line-soft);border-radius:999px}
+.last-point b{color:var(--ink)}
+
+/* 状态横幅 */
+.banner{margin-top:14px;border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.banner.deuce{background:rgba(223,242,75,.08);border:1px solid rgba(223,242,75,.35)}
+.banner.interval{background:rgba(53,179,107,.1);border:1px solid rgba(53,179,107,.4)}
+.banner.gameover{background:rgba(226,88,60,.1);border:1px solid rgba(226,88,60,.4)}
+.banner .b-title{font-family:var(--display);font-style:italic;font-weight:700;font-size:19px;letter-spacing:1px}
+.banner .b-sub{font-size:12.5px;color:var(--ink-dim)}
+.countdown-num{font-family:var(--display);font-style:italic;font-weight:700;font-size:30px;color:var(--shuttle);min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+
+/* ============ 技术抽屉 ============ */
+.drawer-mask{position:fixed;inset:0;background:rgba(8,9,11,.66);backdrop-filter:blur(3px);z-index:100;opacity:0;pointer-events:none;transition:opacity .2s}
+.drawer-mask.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;left:0;right:0;bottom:0;z-index:101;background:var(--panel);border-radius:20px 20px 0 0;
+  border-top:1px solid var(--line-strong);max-height:78vh;overflow-y:auto;transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.9,.3,1),visibility 0s linear .25s;visibility:hidden;
+  padding-bottom:env(safe-area-inset-bottom)}
+.drawer.show{transform:translateY(0);visibility:visible;transition:transform .25s cubic-bezier(.2,.9,.3,1)}
+.drawer-inner{max-width:760px;margin:0 auto;padding:18px 16px 26px}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.drawer-head .q{font-family:var(--display);font-style:italic;font-weight:700;font-size:24px;letter-spacing:1px}
+.drawer-head .q .a{color:#6FDDA1}.drawer-head .q .b{color:#F0937D}
+.drawer-close{font-size:20px;color:var(--ink-dim);width:38px;height:38px;border-radius:50%;border:1px solid var(--line-soft);flex:none}
+.drawer-close:hover{color:var(--ink)}
+.drawer-sub{font-size:13px;color:var(--ink-dim);margin-bottom:14px}
+.tech-group{margin-top:14px}
+.tech-group-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.1em;margin-bottom:10px}
+.tech-group-title::before{content:'';width:16px;height:2px;background:var(--line-strong)}
+.tech-group-title .hint{font-weight:400;letter-spacing:0;color:#6B7076;font-size:11.5px}
+.tech-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:8px}
+.tech-btn{border:1px solid var(--line-soft);background:#171A20;border-radius:11px;padding:11px 8px;font-size:14.5px;text-align:center;transition:transform .05s,background .15s}
+.tech-btn:hover{background:#242832;border-color:var(--line-strong)}
+.tech-btn:active{transform:scale(.95)}
+.tech-btn .tag2{display:block;font-size:10.5px;color:#6B7076;margin-top:2px;letter-spacing:.05em}
+.tech-group.g-win .tech-btn{border-color:rgba(53,179,107,.35)}
+.tech-group.g-win .tech-btn:hover{border-color:var(--court);background:rgba(53,179,107,.12)}
+.tech-group.g-err .tech-btn{border-color:rgba(226,88,60,.3)}
+.tech-group.g-err .tech-btn:hover{border-color:var(--cork);background:rgba(226,88,60,.1)}
+.tech-group.g-lucky .tech-btn{border-color:rgba(223,242,75,.3)}
+.tech-group.g-lucky .tech-btn:hover{border-color:var(--shuttle);background:rgba(223,242,75,.08)}
+
+/* ============ 三步记录向导 ============ */
+.wiz-q{font-family:var(--display);font-style:italic;font-weight:700;font-size:22px;letter-spacing:1px;line-height:1.25}
+.wiz-q .a{color:#6FDDA1}.wiz-q .b{color:#F0937D}
+.wiz-steps{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0 4px}
+.wiz-step{font-size:12px;letter-spacing:.08em;padding:3px 12px;border-radius:999px;border:1px solid var(--line-soft);color:var(--ink-dim)}
+.wiz-step.done{color:var(--court);border-color:rgba(53,179,107,.55)}
+.wiz-step.on{color:#1A2000;background:var(--shuttle);border-color:var(--shuttle);font-weight:700}
+.wiz-step-sep{color:#565B62;font-size:11px}
+.wiz-back{font-size:13px;color:var(--ink-dim);padding:6px 12px;border:1px solid var(--line-soft);border-radius:8px}
+.wiz-back:hover{color:var(--ink);border-color:var(--line-strong)}
+.wiz-sub{font-size:12.5px;color:var(--ink-dim);margin:2px 0 10px}
+.zones-wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.zone-block{background:#171A20;border:1px solid var(--line-soft);border-radius:12px;padding:12px}
+.zone-block .zt{font-size:13px;font-weight:700;margin-bottom:2px}
+.zone-block .zs{font-size:11.5px;color:#6B7076;margin-bottom:9px}
+.zone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;position:relative;padding:12px 8px 8px;border-top:2px solid rgba(223,242,75,.5)}
+.zone-grid .net-tag{position:absolute;top:-8px;right:10px;font-size:10px;background:var(--panel);color:var(--shuttle);padding:0 6px;letter-spacing:.2em}
+.zone-cell{min-height:48px;border:1px solid rgba(237,236,226,.12);background:#1F232B;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12.5px;color:var(--ink-dim);line-height:1.2;gap:1px}
+.zone-cell:hover{border-color:var(--line-strong);color:var(--ink)}
+.zone-cell.sel{background:rgba(53,179,107,.22);border-color:var(--court);color:#A5F2C6;font-weight:700}
+.zone-grid.land .zone-cell.sel{background:rgba(223,242,75,.15);border-color:var(--shuttle);color:var(--shuttle)}
+.zone-cell small{font-size:10px;color:#6B7076;display:none}
+.zone-cell.sel small{display:inline}
+.zone-none-btn{margin-top:8px;width:100%;font-size:12px;color:var(--ink-dim);border:1px dashed var(--line-soft);border-radius:8px;padding:7px}
+.zone-none-btn:hover{color:var(--ink);border-color:var(--line-strong)}
+.zone-none-btn.sel{color:var(--shuttle);border-color:var(--shuttle);border-style:solid}
+.wiz-skip-pos{margin-top:12px;font-size:12.5px;color:#6B7076;text-decoration:underline dotted;letter-spacing:.03em}
+.wiz-skip-pos:hover{color:var(--ink)}
+.wiz-hintbar{margin-top:12px;font-size:12px;color:#6B7076;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.wiz-hintbar .go{color:var(--shuttle);font-weight:700}
+
+/* ============ 位置热力图 ============ */
+.tech-group.solo .tech-grid{display:block}
+.tech-group.solo .tech-btn{width:100%;padding:13px 10px}
+.heat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:12px 8px 8px;position:relative;border:1px solid var(--line-soft);border-radius:10px;border-top:2px solid rgba(223,242,75,.45);background:#14161A}
+.heat-grid .net-tag{position:absolute;top:-8px;right:10px;font-size:10px;background:var(--panel);color:rgba(223,242,75,.8);padding:0 6px;letter-spacing:.2em}
+.heat-cell{border-radius:7px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(53,179,107,calc(var(--a,0)*0.62));border:1px solid rgba(255,255,255,.05)}
+.heat-cell b{font-family:var(--display);font-style:italic;font-weight:700;font-size:21px;line-height:1;color:var(--ink)}
+.heat-cell span{font-size:10.5px;color:rgba(237,236,226,.7);margin-top:2px}
+.heat-cell.empty b{color:#3A3E45;font-size:14px;font-weight:400;font-style:normal}
+.heat-grid.h-b .heat-cell{background:rgba(226,88,60,calc(var(--a,0)*0.55))}
+.heat-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.heat-note{font-size:12px;color:#6B7076;margin-top:8px;line-height:1.7}
+.heat-badge{display:inline-block;font-size:11px;color:var(--ink-dim);border:1px solid var(--line-soft);border-radius:6px;padding:1px 8px;margin:0 4px 4px 0}
+@media(max-width:640px){.heat-pair{grid-template-columns:1fr}.zones-wrap{grid-template-columns:1fr}
+  .zone-block{padding:10px 8px}
+  .zone-block .zs{display:none}
+  .zone-block .zt{margin-bottom:6px;font-size:12.5px}
+  .zone-grid{padding:10px 6px 6px}
+  .zone-cell{min-height:40px;font-size:12px}
+  .zones-wrap{gap:10px}
+  .zone-none-btn{margin-top:6px;padding:6px}
+  .drawer-inner{padding:12px 12px 22px}
+  .wiz-q{font-size:19px}
+  .wiz-steps{margin:7px 0 2px;gap:4px}
+  .wiz-sub{margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tech-group{margin-top:10px}}
+
+/* ============ 统计页 ============ */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stat-num{font-family:var(--display);font-style:italic;font-weight:700;font-size:38px;line-height:1;font-variant-numeric:tabular-nums}
+.stat-cap{font-size:12px;color:var(--ink-dim);margin-top:4px;letter-spacing:.04em}
+.kv-big{display:flex;gap:26px;flex-wrap:wrap}
+.bar-row{display:grid;grid-template-columns:118px 1fr 40px;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
+.bar-row .nm{color:var(--ink-dim);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-row .bar-wrap{height:13px;background:#171A20;border-radius:7px;overflow:hidden;border:1px solid rgba(255,255,255,.04)}
+.bar-row .bar{height:100%;border-radius:7px;min-width:2px;transition:width .5s ease}
+.bar-row.cnt{font-family:var(--display);font-style:italic;font-weight:700;font-size:17px;text-align:right}
+.bar-row.a .bar{background:linear-gradient(90deg,var(--court-deep),var(--court))}
+.bar-row.b .bar{background:linear-gradient(90deg,var(--cork-deep),var(--cork))}
+.bar-row.y .bar{background:linear-gradient(90deg,#9AA626,var(--shuttle))}
+.stack{display:flex;height:22px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.07)}
+.stack-item{transition:width .5s ease;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:10px;font-size:12.5px;color:var(--ink-dim)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.chart-note{font-size:12px;color:#6B7076;margin-top:8px;line-height:1.6}
+.svg-chart{width:100%;height:auto;display:block}
+.diff-line-a{fill:none;stroke:#4ED289;stroke-width:2.4;stroke-linejoin:round}
+.diff-line-b{fill:none;stroke:#F07B5E;stroke-width:2.4;stroke-linejoin:round}
+.diff-zero{stroke:rgba(237,236,226,.35);stroke-width:1;stroke-dasharray:4 4}
+.table-wrap{overflow-x:auto;margin-top:6px;border-radius:10px;border:1px solid var(--line-soft)}
+table.pt-table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+.pt-table th{font-size:11px;letter-spacing:.12em;color:var(--ink-dim);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line-soft);background:#191C22;white-space:nowrap}
+.pt-table td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.04);white-space:nowrap}
+.pt-table tr:last-child td{border-bottom:none}
+.pt-table .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.pt-table .side-a{color:#7BE0A9;font-weight:700}
+.pt-table .side-b{color:#F49C89;font-weight:700}
+.pt-table .cat-pill{font-size:11px;border-radius:5px;padding:1px 7px;display:inline-block;border:1px solid}
+.cat-winner{color:#6FDDA1;border-color:rgba(53,179,107,.5)}
+.cat-ue{color:#F0937D;border-color:rgba(226,88,60,.5)}
+.cat-fe{color:#F0B893;border-color:rgba(226,88,60,.35)}
+.cat-lucky{color:var(--shuttle);border-color:rgba(223,242,75,.5)}
+.mini-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.mini-tab{font-size:13px;padding:6px 13px;border-radius:999px;border:1px solid var(--line-soft);color:var(--ink-dim)}
+.mini-tab.active{color:var(--ink);border-color:var(--line-strong);background:var(--panel-2)}
+.toolbar-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.game-tag{font-family:var(--display);font-style:italic;font-weight:700;font-size:13px;border:1px solid var(--line-soft);border-radius:6px;padding:1px 8px;color:var(--ink-dim);letter-spacing:1px}
+
+/* ============ 弹窗 ============ */
+.modal-mask{position:fixed;inset:0;z-index:200;background:rgba(8,9,11,.72);display:none;align-items:center;justify-content:center;padding:20px}
+.modal-mask.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line-strong);border-radius:16px;padding:24px;max-width:440px;width:100%}
+.modal h3{font-family:var(--display);font-style:italic;font-size:23px;letter-spacing:1px;margin-bottom:8px}
+.modal p{color:var(--ink-dim);font-size:14px;margin-bottom:18px;line-height:1.6}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#262A32;border:1px solid var(--line-strong);
+  border-radius:999px;padding:10px 22px;font-size:14px;z-index:300;opacity:0;transition:all .25s;pointer-events:none;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ============ 桌面双栏 ============ */
+@media(min-width:1024px){
+  .live-cols{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+  .live-col-main{position:sticky;top:76px}
+}
+@media(max-width:640px){
+  .form-grid{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:1fr}
+  .grid-2{grid-template-columns:1fr}
+  .tech-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+  .big-score-btn .plus{font-size:34px}
+  .topbar-inner{padding:8px 12px}
+  .brand small{display:none}
+  .navbtn{padding:7px 9px;font-size:12.5px;white-space:nowrap}
+  .scoreboard{padding:16px 10px 12px}
+  .sb-main{grid-template-columns:1fr auto 1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .drawer{transform:translateY(0);max-height:0;overflow:hidden;padding:0}
+  .drawer.show{max-height:78vh;padding:0}
+}
+/* 打印 */
+@media print{
+  body{background:#fff;color:#111}
+  body::before{display:none}
+  .topbar,.live-toolbar,.toolbar-row,.no-print{display:none!important}
+  .card,.scoreboard{border:1px solid #bbb;break-inside:avoid;box-shadow:none;background:#fff}
+  .brand b,.sb-score.a,.sb-score.b,.hero .big .g,.hero .big .r,.stat-num{color:#111!important}
+  .bar{background:#4a7d5c!important}
+  .bar-row.b .bar{background:#a3492f!important}
+  .bar-row.y .bar{background:#8a8a26!important}
+  .wrap{padding:6px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#/home"><b>羽<em>记</em>·<em>SHUTTLE</em></b><small>BADMINTON STATPAD · 场边技战术记录</small></a>
+    <nav class="topnav" id="topnav"></nav>
+  </div>
+</header>
+<main id="app" class="wrap"></main>
+
+<div class="drawer-mask" id="drawerMask"></div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true"></div>
+<div class="modal-mask" id="modalMask"><div class="modal" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   羽记 · 羽毛球技术统计  —— 单文件应用，数据存于本机浏览器 localStorage
+   ===================================================================== */
+
+/* ---------- 常量：第1层——9宫格位置 ---------- */
+// 统一从记录席视角（面向球网）：前＝近网、后＝近底线，左右为看向场地时的方向，两片场地同一视角
+const ZONE_ORDER = ['LF','CF','RF','LM','CM','RM','LB','CB','RB'];
+const ZONES = {LF:{n:'左前'},CF:{n:'中前'},RF:{n:'右前'},LM:{n:'左中'},CM:{n:'中央'},RM:{n:'右中'},LB:{n:'左后'},CB:{n:'中后'},RB:{n:'右后'}};
+const ZONE_AREA = z => ['前场','中场','后场'][Math.floor(ZONE_ORDER.indexOf(z)/3)];
+const ZONE_SIDE = z => ['左','中','右'][ZONE_ORDER.indexOf(z)%3];
+
+/* ---------- 常量：第2层——技术手段 ---------- */
+const TECH_GROUPS = [
+  {g:'后场技术', list:[
+    {k:'smashHeavy', n:'重杀',      s:'全力跳杀·大力扣杀'},
+    {k:'smashTap',   n:'点杀',      s:'突击快杀·不跳'},
+    {k:'smashSlice', n:'劈杀',      s:'切削斜线杀'},
+    {k:'drop',       n:'劈吊',      s:'正手轻吊'},
+    {k:'dropSlide',  n:'滑板吊',    s:'头顶抹吊·假动作吊球'},
+    {k:'clear',      n:'高远/平高球', s:'压底线两角'}
+  ]},
+  {g:'中场技术', list:[
+    {k:'driveBlock', n:'平抽快挡',  s:'中场平抽对拉'},
+    {k:'intercept',  n:'拦截抽压',  s:'半场拦截快压'},
+    {k:'defenseBack',n:'接杀反制',  s:'接杀挡网/抽挑'},
+    {k:'press',      n:'抽压追身',  s:'追身快抽压制'}
+  ]},
+  {g:'网前技术', list:[
+    {k:'netKill',    n:'扑球',      s:'网前抢点扑压'},
+    {k:'spin',       n:'搓球',      s:'展搓/收搓小球'},
+    {k:'cross',      n:'勾对角',    s:'网前勾球'}
+  ]},
+  {g:'网前技术 · 过渡', list:[
+    {k:'push',       n:'推球',      s:'推底线/推追身'},
+    {k:'netDrop',    n:'放网',      s:'回放小球'},
+    {k:'lift',       n:'挑球',      s:'被动挑高过渡'}
+  ]},
+  {g:'其他', list:[
+    {k:'serve',      n:'发球得分',  s:'发球直接置死/对方接发失误'},
+    {k:'luckyReturn',n:'被动/意外回球', s:'挡防碰拍等非常规回击'},
+    {k:'other',      n:'其他',      s:'未归类手段'}
+  ]}
+];
+const ALL_TECH = TECH_GROUPS.flatMap(g=>g.list);
+const techMeta = k => ALL_TECH.find(t=>t.k===k) || {k, n:k, s:''};
+
+/* ---------- 常量：第3层——结果原因 ---------- */
+const OUTCOME_GROUPS = [
+  {g:'直接得分 · 对方未能回击', g2:'对方直接得分 · 我方未能回击',
+   hint:'球落场内，对方没碰到/没接住', hint2:'球落我方场内，没接到/没接住', list:[
+    {k:'kill',     n:'直接穿透·杀死',      s:'球速力量压制，来不及反应', cat:'winner'},
+    {k:'opening',  n:'调动空档·没移动到',  s:'连续拉开，回位不及', cat:'winner'},
+    {k:'corner',   n:'落点刁钻',           s:'压角落/贴线，够不到或放弃', cat:'winner'},
+    {k:'misjudge', n:'误判不接',           s:'界内被误判出界，直接放弃', cat:'winner'}
+  ]},
+  {g:'对方受迫失误 · 被压迫失手', g2:'我方受迫失误 · 被压迫失手',
+   hint:'在最后一拍压迫下来不及充分引拍', hint2:'被对方压迫下来不及充分引拍', list:[
+    {k:'feNet',    n:'受迫下网',           s:'接杀/接压时回球挂网', cat:'forced'},
+    {k:'feOut',    n:'受迫出界',           s:'仓促回球出底线/边线', cat:'forced'}
+  ]},
+  {g:'对方主动失误 · 白送的分', g2:'我方主动失误 · 白送的分手',
+   hint:'无明显压迫，自己失手', hint2:'无明显压迫，自己失手', list:[
+    {k:'ueNet',    n:'非受迫下网',         s:'回球挂网/未过网', cat:'unforced'},
+    {k:'ueOut',    n:'非受迫出界',         s:'回球出底线/出边线', cat:'unforced'},
+    {k:'fault',    n:'违例',               s:'触网·过网击球·连击·发球违例', cat:'unforced'}
+  ]},
+  {g:'运气球', g2:'对方运气球',
+   hint:'滚网/弹网变线落入界内', hint2:'弹网变线落我方界内', list:[
+    {k:'netCord',  n:'滚网/弹网',          s:'过网变线落入界内', cat:'lucky'}
+  ]}
+];
+const ALL_OUTCOMES = OUTCOME_GROUPS.flatMap(g=>g.list);
+const CAT_MAP = {winner:'winner', fe:'forced', ue:'unforced', lucky:'lucky'}; // 旧版数据兼容
+const catOfPoint = p => p.outcome
+  ? (ALL_OUTCOMES.find(o=>o.k===p.outcome) || {}).cat || 'winner'
+  : CAT_MAP[p.cat] || 'winner';
+const CAT_NAME = {winner:'直接得分', forced:'对方受迫送分', unforced:'对方主动失误送分', lucky:'运气球'};
+const catLabel = p => {
+  const cat = catOfPoint(p), good = p.scorer==='A';
+  if (cat==='winner')   return good ? '直接得分' : '被对方直接杀死';
+  if (cat==='forced')   return good ? '对方受迫失误送分' : '我方受迫失误送分';
+  if (cat==='unforced') return good ? '对方主动失误送分' : '我方主动失误送分';
+  return good ? '运气球' : '对方运气球';
+};
+const outcomeLabel = p => p.outcomeName || catLabel(p);
+const zonePair = p => {
+  if (!p.hitZone && !p.landZone) return '—';
+  const h = p.hitZone ? ZONES[p.hitZone].n : '';
+  if (p.hitZone && !p.landZone) return h + '·未过网';
+  const l = ZONES[p.landZone].n;
+  return (h || '起点未记') + ' → ' + l;
+};
+
+/* ---------- 常量：局制预设 ---------- */
+const PRESETS = {
+  std21: {label:'标准赛 · 3局2胜 · 每局21分', games:3, target:21, cap:30, deuce:true,
+    note:'世界羽联现行规则：每球得分制，20平后须净胜2分，29平时先得第30分者胜该局。'},
+  new15: {label:'BWF新规 · 3局2胜 · 每局15分', games:3, target:15, cap:21, deuce:true,
+    note:'2026年4月世界羽联大会通过：每局15分、14平后净胜2分、20平先得第21分封顶，自2027年1月4日起国际赛事启用（2025年起部分赛事已试行）。'},
+  one21: {label:'单局决胜 · 1局 · 21分定胜负', games:1, target:21, cap:30, deuce:true,
+    note:'业余速战常用：一局21分，20平净胜2分、29平抢30。'},
+  five11:{label:'短局练习 · 5局3胜 · 每局11分', games:5, target:11, cap:15, deuce:true,
+    note:'11分短局制（BWF 曾于2018/2021年两次试行），节奏快，适合训练赛与体能分配练习。'},
+  custom:{label:'自定义局制', games:3, target:11, cap:0, deuce:true,
+    note:'自由设置局数（1-7）、每局分数（3-31）、是否平分后净胜2分。'}
+};
+
+/* ---------- 存储 ---------- */
+const LS_KEY = 'yuji.matches.v3';
+const store = {
+  all(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)||'[]'); }catch(e){ return []; } },
+  save(list){ localStorage.setItem(LS_KEY, JSON.stringify(list)); },
+  get(id){ return store.all().find(m => m.id === id) || null; },
+  put(m){ const list = store.all(); const i = list.findIndex(x => x.id === m.id); if(i>=0) list[i]=m; else list.unshift(m); store.save(list); },
+  remove(id){ store.save(store.all().filter(m => m.id !== id)); }
+};
+const uid = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = d => { const t = d ? new Date(d) : new Date(); const p = x => String(x).padStart(2,'0'); return `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`; };
+const mySide = m => 'A';
+const oppSide = m => 'B';
+const nameOf = (m, side) => side === 'A' ? m.meta.playerA : m.meta.playerB;
+
+/* ---------- 比赛对象 ---------- */
+function createMatch(meta, format){
+  return {
+    id: uid(), v: 3, createdAt: Date.now(), updatedAt: Date.now(),
+    meta,                       // {eventName,date,stage,type,playerA,playerB,venue,note}
+    format,                     // {games,target,cap,deuce,presetId,custom?}
+    state: 'live',              // live | done
+    serving: 'A',               // 当前任一方发球
+    gamesPlayed: [],            // 已完成局 [{A,B,winner}]
+    score: {A:0, B:0},          // 当前局比分
+    points: [],                 // 逐球记录
+    undoStack: [],              // 撤销快照
+    winnerSide: null
+  };
+}
+const winsOf = (m, side) => m.gamesPlayed.filter(g => g.winner === side).length;
+const winGamesNeed = m => Math.ceil(m.format.games / 2);
+const isFinalGame = m => { // 是否为决胜局（赢下即结束比赛的那一局）
+  const need = winGamesNeed(m);
+  return m.gamesPlayed.length === m.format.games - 1 && (winsOf(m,'A') === need-1 || winsOf(m,'B') === need-1) || m.format.games === 1;
+};
+function gameFinished(m){
+  const {A,B} = m.score, f = m.format;
+  const win = s => {
+    const o = (s===A) ? B : A;
+    if (s >= f.target && (!f.deuce || s - o >= 2)) return true;
+    if (f.deuce && f.cap > 0 && s >= f.cap) return true;   // 封顶分：平分后先触封顶者胜
+    return false;
+  };
+  if (win(A)) return 'A';
+  if (win(B)) return 'B';
+  return null;
+}
+const needDeuce2 = m => { // 是否进入"须净胜2分"状态
+  const {A,B} = m.score, f = m.format;
+  return f.deuce && A >= f.target-1 && B >= f.target-1 && Math.abs(A-B) < 2;
+};
+
+/* ---------- 取消/间歇运行态（不入持久化） ---------- */
+const runtime = { intervalShown: new Set(), lastFlash: null, countdownTimer: null, countdownEnd: 0 };
+
+/* ---------- 视图：导航 ---------- */
+function navRender(){
+  const route = location.hash || '#/home';
+  const live = store.all().find(m => m.state === 'live');
+  document.getElementById('topnav').innerHTML = `
+    <a class="navbtn ${(route.startsWith('#/live')||route==='#/home')?'active':''}" href="#${live?('/live/'+live.id):'/home'}">我的球局</a>
+    <a class="navbtn ${route.startsWith('#/stats')?'active':''}" href="#/stats${live?('/'+live.id):''}">技术统计</a>
+    <a class="navbtn primary ${route==='#/setup'?'':''}" href="#/setup">＋ 新建比赛</a>`;
+}
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>el.classList.remove('show'), 2200);
+}
+function confirmDialog(title, body, okLabel, onOk, danger){
+  const mask = document.getElementById('modalMask'), box = document.getElementById('modalBox');
+  box.innerHTML = `<h3>${title}</h3><p>${body}</p>
+    <div class="modal-actions">
+      <button class="btn ghost" id="mCancel">取消</button>
+      <button class="btn ${danger?'danger':'primary'}" id="mOk">${okLabel}</button>
+    </div>`;
+  mask.classList.add('show');
+  document.getElementById('mCancel').onclick = () => mask.classList.remove('show');
+  mask.onclick = e => { if(e.target===mask) mask.classList.remove('show'); };
+  document.getElementById('mOk').onclick = () => { mask.classList.remove('show'); onOk(); };
+}
+
+/* =====================================================================
+   首页 / 历史
+   ===================================================================== */
+function viewHome(){
+  const list = store.all();
+  const live = list.filter(m=>m.state==='live');
+  const done = list.filter(m=>m.state==='done');
+  const card = m => {
+    const g = m.gamesPlayed, cur = m.score;
+    const gs = g.length ? g.map(x=>`${x.A}-${x.B}`).join('、') : '';
+    const curS = m.state==='live' && m.points.length ? ` · 当前局 ${cur.A}-${cur.B}` : '';
+    const badge = m.state==='live' ? `<span class="result-badge live">进行中</span>`
+      : m.winnerSide ? (m.winnerSide==='A'
+        ? `<span class="result-badge win">胜</span>`
+        : `<span class="result-badge lose">负</span>`) : `<span class="result-badge lose">${'结束·未分胜负'}</span>`;
+    return `<div class="card match-card" data-goto="stats:${m.id}">
+      <div class="meta-line"><span>${esc(m.meta.eventName||'练习赛')}</span><span>${esc(m.meta.date||'')}</span>
+        ${m.meta.stage?`<span>· ${esc(m.meta.stage)}</span>`:''}<span>· ${m.format.games}局${m.format.target}分${m.format.presetId==='std21'?'（现行）':m.format.presetId==='new15'?'（新规）':''}</span>${badge}</div>
+      <div class="scores-line">
+        <span style="color:#7BE0A9">${esc(m.meta.playerA)}</span>
+        <span class="vs-pill">VS</span>
+        <span style="color:#F49C89">${esc(m.meta.playerB)}</span>
+      </div>
+      <div style="font-size:14px;color:var(--ink-dim);margin-top:2px">${gs}${curS}</div>
+      <div style="display:flex;gap:10px;margin-top:12px">
+        ${m.state==='live'?`<button class="btn btn-sm primary" data-goto="live:${m.id}">继续记录</button>`:''}
+        <button class="btn btn-sm" data-goto="stats:${m.id}">统计详情</button>
+        <button class="btn btn-sm ghost del-match" data-del="${m.id}">删除</button>
+      </div>
+    </div>`;
+  };
+  document.getElementById('app').innerHTML = `
+    <section class="hero">
+      <div class="big">每一球，<span class="g">怎么得</span>的？<span class="r">怎么丢</span>的？</div>
+      <p>场边逐球速记 · 得失分技术归因 · 赛后即出技术画像。<b style="color:var(--ink)">数据 100% 只存本机浏览器，不上传、无服务器、完全私有。</b></p>
+    </section>
+    <div class="section-head"><h2>我的球局</h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn btn-sm ghost" id="homeImportBtn" title="从其他设备导出的 JSON 备份恢复到本机">导入 JSON</button>
+        <span class="note">${list.length} 场记录 · 仅保存在本机，可导出备份</span>
+      </div></div>
+    ${live.length ? live.map(card).join('') : ''}
+    ${!list.length ? `<div class="card empty-state"><span class="shuttle-icon">🏸</span>
+      还没有比赛。点右上角「＋ 新建比赛」，30 秒就能开始记录第一球。<br><span style="font-size:12px">🔒 所有数据仅保存在本设备浏览器中，不联网上报，可随时导出备份</span></div>` : ''}
+    ${done.length ? `<div class="section-head" style="margin-top:22px"><h2>已完成</h2></div>${done.map(card).join('')}`:''}
+  `;
+}
+
+/* =====================================================================
+   新建比赛
+   ===================================================================== */
+let formState = {preset:'std21', custom:{games:3, target:11, deuce:true}};
+function viewSetup(){
+  document.getElementById('app').innerHTML = `
+    <div class="eyebrow">NEW MATCH</div>
+    <h1 class="page-title">新建比赛</h1>
+    <p class="page-sub">填好双方与局制，交给场边记录员即可开打。</p>
+    <form id="setupForm">
+    <div class="card">
+      <div class="section-head"><h2>比赛信息</h2></div>
+      <div class="form-grid">
+        <div class="field"><label>赛事名称 <b>*</b></label><input name="eventName" required maxlength="40" placeholder="例：2026 秋季俱乐部单打赛"></div>
+        <div class="field"><label>比赛日期</label><input type="date" name="date" value="${fmtDate()}"></div>
+        <div class="field"><label>阶段</label><select name="stage">
+          <option>循环赛 / 小组赛</option><option>淘汰赛</option><option>半决赛</option><option selected>决赛</option>
+          <option>友谊赛</option><option>训练赛</option><option>练习局</option></select></div>
+        <div class="field"><label>项目</label><select name="type"><option>单打</option><option>双打（填写姓名时可用 "甲 / 乙"）</option></select></div>
+        <div class="field"><label>我方姓名 <b>*</b>（绿方）</label><input name="playerA" required maxlength="24" placeholder="例：小李"></div>
+        <div class="field"><label>对方姓名 <b>*</b>（红方）</label><input name="playerB" required maxlength="24" placeholder="例：老王"></div>
+        <div class="field"><label>场地 / 球馆</label><input name="venue" maxlength="24" placeholder="选填"></div>
+        <div class="field"><label>先发球方</label><select name="firstServer"><option value="A">我方先发</option><option value="B">对方先发</option></select></div>
+        <div class="field full"><label>备注</label><textarea name="note" maxlength="120" placeholder="例：场地较滑、对方左手持拍、第三局逆光…"></textarea></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-head"><h2>局制</h2><span class="note">参照世界羽联现行与 2026 年已通过的新计分规则</span></div>
+      <div class="preset-list" id="presetList"></div>
+      <div class="custom-row" id="customBox" style="display:none;margin-top:12px">
+        <div class="field"><label>局数</label><input type="number" id="cGames" min="1" max="7" value="${formState.custom.games}"></div>
+        <div class="field"><label>每局分数</label><input type="number" id="cTarget" min="3" max="31" value="${formState.custom.target}"></div>
+        <div class="field"><label style="opacity:0">开关</label>
+          <label style="display:flex;gap:8px;align-items:center;padding:9px 12px;border:1px solid var(--line-soft);border-radius:10px">
+            <input type="checkbox" id="cDeuce" ${formState.custom.deuce?'checked':''} style="width:16px;height:16px"> 平分后需净胜2分</label></div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn primary" style="padding:13px 30px;font-size:16px">开始记录 →</button>
+      <a class="btn ghost" href="#/home">取消</a>
+    </div>
+    </form>`;
+  renderPresets();
+  document.getElementById('setupForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const p = formState.preset;
+    let format;
+    if (p === 'custom'){
+      const games = Math.min(7, Math.max(1, parseInt(document.getElementById('cGames').value)||3));
+      const target = Math.min(31, Math.max(3, parseInt(document.getElementById('cTarget').value)||11));
+      const deuce = document.getElementById('cDeuce').checked;
+      format = {games, target, cap:0, deuce, presetId:'custom'};
+    } else {
+      const pre = PRESETS[p];
+      format = {games:pre.games, target:pre.target, cap:pre.cap, deuce:pre.deuce, presetId:p};
+    }
+    const meta = {
+      eventName:(fd.get('eventName')||'练习赛').trim(), date:fd.get('date')||fmtDate(),
+      stage:fd.get('stage')||'', type:fd.get('type').startsWith('双打')?'双打':'单打',
+      playerA:(fd.get('playerA')||'我方').trim(), playerB:(fd.get('playerB')||'对方').trim(),
+      venue:(fd.get('venue')||'').trim(), note:(fd.get('note')||'').trim()
+    };
+    const m = createMatch(meta, format);
+    m.serving = fd.get('firstServer') === 'B' ? 'B' : 'A';
+    store.put(m);
+    location.hash = '#/live/' + m.id;
+  });
+}
+function renderPresets(){
+  const box = document.getElementById('presetList');
+  box.innerHTML = Object.entries(PRESETS).map(([k,p])=>{
+    const sel = formState.preset===k;
+    const hot = k==='new15'?'<span class="tag hot">2027启用</span>':'';
+    const cur = k==='std21'?'<span class="tag">现行</span>':'';
+    return `<button type="button" class="preset ${sel?'selected':''}" data-preset="${k}">
+      <span class="dot"></span><span><span class="t">${p.label}</span>${hot}${cur}
+      <div class="d">${p.note}</div></span></button>`;
+  }).join('');
+  box.querySelectorAll('.preset').forEach(b => b.onclick = () => {
+    formState.preset = b.dataset.preset;
+    document.getElementById('customBox').style.display = formState.preset==='custom' ? 'flex':'none';
+    renderPresets();
+  });
+  document.getElementById('customBox').style.display = formState.preset==='custom'?'flex':'none';
+}
+
+/* =====================================================================
+   记录页
+   ===================================================================== */
+function viewLive(id){
+  const m = store.get(id);
+  if(!m){ location.hash = '#/home'; return; }
+  runtime.matchId = id;
+  document.getElementById('app').innerHTML = `
+    <div class="live-cols">
+      <div class="live-col-main">
+        <div id="boardHost"></div>
+        <div id="bannerHost"></div>
+        <div class="input-zone" id="inputZone"></div>
+        <div class="live-toolbar" id="liveTools"></div>
+      </div>
+      <div><div id="liveSideHost"></div></div>
+    </div>`;
+  renderLiveAll(m);
+}
+function renderLiveAll(m){
+  if (!document.getElementById('boardHost')) return; // 非记录页（如导入/脚本灌数据）时跳过实时渲染，数据已入库
+  renderScoreboard(m);
+  renderBanners(m);
+  renderInputZone(m);
+  renderLiveTools(m);
+  renderLiveSide(m);
+}
+function renderScoreboard(m){
+  const g = m.gamesPlayed;
+  const wA = winsOf(m,'A'), wB = winsOf(m,'B');
+  const flashA = runtime.lastFlash==='A', flashB = runtime.lastFlash==='B';
+  runtime.lastFlash = null;
+  const serving = m.serving;
+  const even = (serving==='A'?m.score.A:m.score.B) % 2 === 0;
+  const gamePills = g.map((x,i)=>`<span class="game-pill ${x.winner==='A'?'gp-a':'gp-b'}" title="第${i+1}局">${x.A}-${x.B} ${x.winner==='A'?'胜':'负'}</span>`).join('');
+  const curPill = m.state==='live' && (m.score.A>0||m.score.B>0)
+    ? `<span class="game-pill gp-live">当前局 ${m.score.A}-${m.score.B}</span>` : '';
+  document.getElementById('boardHost').innerHTML = `
+  <div class="scoreboard" aria-label="记分牌">
+    <div class="sb-meta">
+      <span class="event">${esc(m.meta.eventName)}${m.meta.stage?' · '+esc(m.meta.stage):''}</span>
+      <span class="format-pill">第 ${Math.min(g.length+1, m.format.games)} 局 / 共 ${m.format.games} 局 · ${m.format.target}分${m.format.cap>0?`（封顶${m.format.cap}）`:''}</span>
+    </div>
+    <div class="game-pills">${gamePills}${curPill}</div>
+    <div class="sb-main">
+      <div class="sb-side">
+        <div class="sb-role">我方 · GREEN</div>
+        <div class="sb-name a">${esc(m.meta.playerA)}</div>
+        <div class="sb-score a ${flashA?'flash':''}" id="scoreA">${m.score.A}</div>
+        <div class="serve-lamp ${serving==='A'?'on-a':''}" style="margin-top:6px">
+          <span class="lamp"></span>${serving==='A'?'发球':''}
+        </div>
+      </div>
+      <div class="sb-mid">
+        <span class="colon">:</span>
+        <span class="wins-line">局分 <b class="wA">${wA}</b> : <b class="wB">${wB}</b></span>
+      </div>
+      <div class="sb-side">
+        <div class="sb-role">对方 · RED</div>
+        <div class="sb-name b">${esc(m.meta.playerB)}</div>
+        <div class="sb-score b ${flashB?'flash':''}" id="scoreB">${m.score.B}</div>
+        <div class="serve-lamp ${serving==='B'?'on-a':''}" style="margin-top:6px">
+          <span class="lamp"></span>${serving==='B'?'发球':''}
+        </div>
+      </div>
+    </div>
+    <div class="sb-court-pos">
+      <span>${serving==='A' ? (even?'我方右发球区':'我方左发球区') : even?'对方右发球区':'对方左发球区'}</span>
+      <span>总得失球 ${m.points.filter(p=>p.scorer==='A').length} : ${m.points.filter(p=>p.scorer==='B').length}</span>
+    </div>
+    ${m.state==='done' ? `<div class="banner gameover" style="margin:12px 0 0">
+      <div><div class="b-title">比赛结束　${m.winnerSide==='A'?esc(m.meta.playerA)+' 获胜':esc(m.meta.playerB)+' 获胜'}</div>
+      <div class="b-sub">总局分 ${winsOf(m,'A')} : ${winsOf(m,'B')}　<a href="#/stats/${m.id}" style="color:var(--shuttle)">查看技术统计 →</a></div></div></div>`:''}
+  </div>`;
+}
+function renderBanners(m){
+  const host = document.getElementById('bannerHost');
+  const f = m.format;
+  const gi = m.gamesPlayed.length;
+  const banners = [];
+  // deuce 提示
+  if (m.state==='live' && needDeuce2(m)){
+    banners.push(`<div class="banner deuce"><div><div class="b-title">DEUCE · ${m.score.A} 平 ${m.score.B}</div>
+      <div class="b-sub">${f.cap>0?`须净胜 2 分，比分到 ${f.cap-1} 平时先得 ${f.cap} 分者胜`:'须净胜 2 分'}</div></div></div>`);
+  }
+  // 半场间歇提示（每局第一次到达半场分）
+  const half = Math.ceil(f.target/2);
+  if (m.state==='live' && !runtime.intervalShown.has(gi) && (m.score.A===half || m.score.B===half)){
+    runtime.intervalShown.add(gi);
+    banners.push(`<div class="banner interval"><div><div class="b-title">技术间歇 · 60 秒</div>
+      <div class="b-sub">${isFinalGame(m)?'决胜局半场，双方换场再战。':'规则允许的比赛中场休息。'}（可直接跳过）</div></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-left:auto">
+        <span class="countdown-num" id="cdNum">60</span>
+        <button class="btn btn-sm" id="cdBtn">开始计时</button>
+        <button class="btn btn-sm ghost" id="cdSkip">跳过</button>
+      </div></div>`);
+  }
+  // 新局局间提示
+  if (m.state==='live' && m.points.length && m.score.A===0 && m.score.B===0 && m.gamesPlayed.length>0 && !runtime.intervalShown.has('g'+gi)){
+    runtime.intervalShown.add('g'+gi);
+    const last = m.gamesPlayed[m.gamesPlayed.length-1];
+    banners.push(`<div class="banner interval"><div><div class="b-title">第 ${gi+1} 局即将开始 · 局间休息 120 秒</div>
+      <div class="b-sub">上一局 ${last.A}-${last.B}，本局由 ${esc(nameOf(m, last.winner))} 先发球。${isFinalGame(m)?'<b style="color:var(--shuttle)">决胜局，开赛时请换场。</b>':''}</div></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-left:auto">
+        <span class="countdown-num" id="cdNum">120</span>
+        <button class="btn btn-sm" id="cdBtn">开始计时</button>
+        <button class="btn btn-sm ghost" id="cdSkip">跳过</button>
+      </div></div>`);
+  }
+  host.innerHTML = banners.join('');
+  const cdBtn = document.getElementById('cdBtn');
+  if (cdBtn){
+    const total = parseInt(document.getElementById('cdNum').textContent);
+    cdBtn.onclick = () => startCountdown(total, cdBtn);
+    const sk = document.getElementById('cdSkip');
+    sk.onclick = () => { stopCountdown(); renderBanners(m); };
+  }
+}
+function startCountdown(total, btn){
+  stopCountdown();
+  let left = total;
+  const num = document.getElementById('cdNum');
+  btn.textContent = '暂停'; btn.onclick = () => { stopCountdown(); btn.textContent='继续'; btn.onclick=()=>startCountdown(left, btn); };
+  runtime.countdownEnd = Date.now() + left*1000;
+  runtime.countdownTimer = setInterval(() => {
+    left = Math.max(0, Math.ceil((runtime.countdownEnd - Date.now())/1000));
+    if (num) num.textContent = left;
+    if (left<=0){ stopCountdown(); if (num) num.textContent='GO!'; }
+  }, 250);
+}
+function stopCountdown(){ if (runtime.countdownTimer){ clearInterval(runtime.countdownTimer); runtime.countdownTimer=null; } }
+
+function renderInputZone(m){
+  const over = m.state!=='live';
+  document.getElementById('inputZone').innerHTML = `
+    <button class="big-score-btn a" id="btnA" ${over?'disabled style="opacity:.35;cursor:not-allowed"':''}>
+      <span class="plus">+1</span><span class="lbl">我方得分</span><span class="who">${esc(m.meta.playerA)}</span></button>
+    <button class="big-score-btn b" id="btnB" ${over?'disabled style="opacity:.35;cursor:not-allowed"':''}>
+      <span class="plus">+1</span><span class="lbl">对方得分</span><span class="who">${esc(m.meta.playerB)}</span></button>`;
+  if (!over){
+    document.getElementById('btnA').onclick = () => openDrawer(m,'A');
+    document.getElementById('btnB').onclick = () => openDrawer(m,'B');
+  }
+}
+function renderLiveTools(m){
+  const last = m.points[m.points.length-1];
+  document.getElementById('liveTools').innerHTML = `
+    <span class="last-point">${last ? `上一球 · 第${last.g+1}局 <b>${last.sa}-${last.sb}</b> · ${last.scorer==='A'?'我方':'对方'} <b>${esc(last.techName)}</b> ${zonePair(last)} · ${outcomeLabel(last)}` : '第一球，点击上方大按钮开始记录'}</span>
+    <span class="spacer"></span>
+    ${m.state==='live'?`
+      <button class="btn" id="undoBtn" ${m.undoStack.length?'':'disabled'}>↩ 撤销上一球</button>
+      <button class="btn ghost" data-goto="stats:${m.id}">📊 技术统计</button>
+      <button class="btn danger" id="endBtn">结束比赛</button>`:
+      `<button class="btn primary" data-goto="stats:${m.id}">查看最终技术统计</button>
+       <a class="btn ghost" href="#/home">返回列表</a>`}`;
+  const u = document.getElementById('undoBtn');
+  if (u) u.onclick = () => undoPoint(m);
+  const e = document.getElementById('endBtn');
+  if (e) e.onclick = () => {
+    const need = winGamesNeed(m);
+    const aW = winsOf(m,'A'), bW = winsOf(m,'B');
+    if (aW>=need || bW>=need) return finishMatch(m, true);
+    confirmDialog('提前结束比赛？','当前尚未打满（局分 '+aW+' : '+bW+'）。结束后将按已完成的局判定胜负，且不能再继续记分。','确认结束', ()=>finishMatch(m,false), true);
+  };
+}
+function finishMatch(m, done){
+  const old = store.get(m.id); if (!old) return;
+  m.state = 'done';
+  const need = winGamesNeed(m);
+  m.winnerSide = winsOf(m,'A')>=need ? 'A' : winsOf(m,'B')>=need ? 'B' : (winsOf(m,'A')>winsOf(m,'B')?'A':winsOf(m,'B')>winsOf(m,'A')?'B':null);
+  m.updatedAt = Date.now(); store.put(m);
+  runtime.intervalShown.clear();
+  renderLiveAll(m); navRender();
+  toast(m.winnerSide ? `比赛结束：${nameOf(m,m.winnerSide)} 获胜` : '比赛已结束（未分胜负）');
+}
+
+/* ---------- 三步记录向导 ---------- */
+let wiz = null;
+let wizTimer = null;
+function openDrawer(m, side){
+  clearTimeout(wizTimer);
+  wiz = {m, scorer:side, step:0, hit:'', land:'', hitSel:false, landSel:false,
+         tech:'', techName:'', outcome:'', outcomeName:''};
+  document.getElementById('drawer').classList.add('show');
+  document.getElementById('drawerMask').classList.add('show');
+  renderWiz();
+}
+function closeDrawer(){
+  clearTimeout(wizTimer); wiz = null;
+  document.getElementById('drawer').classList.remove('show');
+  document.getElementById('drawerMask').classList.remove('show');
+}
+function wizGo(fn, delay){ clearTimeout(wizTimer); wizTimer = setTimeout(fn, delay==null?320:delay); }
+
+function zoneGridHTML(cls, zt, zs, sel, noneBtn){
+  const cells = ZONE_ORDER.map(z =>
+    `<button class="zone-cell ${sel===z?'sel':''}" data-zone="${z}">${ZONES[z].n}${sel===z?'<small>✓</small>':''}</button>`).join('');
+  return `<div class="zone-block">
+    <div class="zt">${zt}</div><div class="zs">${zs}</div>
+    <div class="zone-grid ${cls}"><span class="net-tag">网</span>${cells}</div>
+    ${noneBtn || ''}
+  </div>`;
+}
+function renderWiz(){
+  if (!wiz) return;
+  const d = document.getElementById('drawer');
+  const m = wiz.m, me = wiz.scorer==='A';
+  const sName = esc(nameOf(m, wiz.scorer));
+  const oName = esc(nameOf(m, me?'B':'A'));
+  const stepBar = `<div class="wiz-steps">
+    <span class="wiz-step ${wiz.step>0?'done':wiz.step===0?'on':''}">① 位置</span><span class="wiz-step-sep">→</span>
+    <span class="wiz-step ${wiz.step>1?'done':wiz.step===1?'on':''}">② 手段</span><span class="wiz-step-sep">→</span>
+    <span class="wiz-step ${wiz.step===2?'on':''}">③ 结果</span></div>`;
+  const head = `<div class="drawer-head">
+      <div class="wiz-q">${me?'<span class="a">':'<span class="b">'}${sName}</span> 得分</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        ${wiz.step>0?`<button class="wiz-back" id="wizBack">‹ 上一步</button>`:''}
+        <button class="drawer-close" id="drawerClose" aria-label="关闭">✕</button>
+      </div></div>`;
+  let body = '';
+  if (wiz.step===0){
+    body = `${stepBar}
+      <div class="wiz-q" style="font-size:17px;margin-top:6px">① 这一拍在哪打的、落在哪？</div>
+      <div class="wiz-sub">网在上、后场在下，均从记录席视角看</div>
+      <div class="zones-wrap">
+        ${zoneGridHTML('hit', '击球位置', sName+' 在哪里打的最后一拍', wiz.hit, '')}
+        ${zoneGridHTML('land', '落点', '球落在'+oName+'场地哪个区域', wiz.land,
+          `<button class="zone-none-btn ${wiz.landSel&&!wiz.land?'sel':''}" data-zonenone="1">无落点 · 球未过网/违例${wiz.landSel&&!wiz.land?' ✓':''}</button>`)}
+      </div>
+      <div class="wiz-hintbar">
+        <button class="wiz-skip-pos" id="wizSkipPos">跳过位置，直接选手段 →</button>
+        <span>${wiz.hitSel&&wiz.landSel ? '<span class="go">好，进入第 2 步…</span>' : '先点击球位置，再点落点'}</span>
+      </div>`;
+  } else if (wiz.step===1){
+    body = `${stepBar}
+      <div class="wiz-q" style="font-size:17px;margin-top:6px">② 用了什么手段？</div>
+      <div class="wiz-sub">${sName} 完成这一拍的技术 · 已选：${wiz.hit?ZONES[wiz.hit].n:'—'} 打向 ${wiz.land?ZONES[wiz.land].n:'无落点'}</div>
+      ${TECH_GROUPS.map(g=>`<div class="tech-group"><div class="tech-group-title">${g.g}</div>
+        <div class="tech-grid">${g.list.map(t=>`<button class="tech-btn" data-tech="${t.k}" data-name="${esc(t.n)}">${esc(t.n)}<span class="tag2">${esc(t.s)}</span></button>`).join('')}</div></div>`).join('')}`;
+  } else {
+    body = `${stepBar}
+      <div class="wiz-q" style="font-size:17px;margin-top:6px">③ ${me?'对方':'我方'}是怎么丢的这一球？</div>
+      <div class="wiz-sub">${wiz.techName} · ${wiz.hit?ZONES[wiz.hit].n:'—'}→${wiz.land?ZONES[wiz.land].n:'无'}。判断标准：若最后一拍的压迫直接导致失误，选“受迫”。</div>
+      ${OUTCOME_GROUPS.map(og=>`<div class="tech-group ${og.list[0].cat==='winner'?'g-win':og.list[0].cat==='lucky'?'g-lucky':'g-err'} ${og.list.length===1?'solo':''}">
+        <div class="tech-group-title">${me?og.g:og.g2}<span class="hint">${me?og.hint:og.hint2}</span></div>
+        <div class="tech-grid">${og.list.map(o=>`<button class="tech-btn" data-outcome="${o.k}" data-name="${esc(o.n)}" data-cat="${o.cat}">${esc(o.n)}<span class="tag2">${esc(o.s)}</span></button>`).join('')}</div></div>`).join('')}`;
+  }
+  d.innerHTML = `<div class="drawer-inner">${head}${body}</div>`;
+  d.scrollTop = 0;
+  document.getElementById('drawerClose').onclick = closeDrawer;
+  document.getElementById('drawerMask').onclick = closeDrawer;
+  const back = document.getElementById('wizBack');
+  if (back) back.onclick = () => { clearTimeout(wizTimer); wiz.step--; renderWiz(); };
+  const toStep1 = () => { wiz.step = 1; renderWiz(); };
+  if (wiz.step===0){
+    d.querySelectorAll('.zone-grid.hit .zone-cell').forEach(b => b.onclick = () => {
+      wiz.hit = b.dataset.zone; wiz.hitSel = true;
+      if (wiz.landSel) wizGo(toStep1); else renderWiz();
+    });
+    d.querySelectorAll('.zone-grid.land .zone-cell').forEach(b => b.onclick = () => {
+      wiz.land = b.dataset.zone; wiz.landSel = true;
+      if (wiz.hitSel) wizGo(toStep1); else renderWiz();
+    });
+    const zn = d.querySelector('[data-zonenone]');
+    if (zn) zn.onclick = () => {
+      wiz.land = ''; wiz.landSel = true;
+      if (wiz.hitSel) wizGo(toStep1); else renderWiz();
+    };
+    const sp = document.getElementById('wizSkipPos');
+    if (sp) sp.onclick = () => {
+      clearTimeout(wizTimer);
+      wiz.hit=''; wiz.land=''; wiz.hitSel=true; wiz.landSel=true; wiz.step=1; renderWiz();
+    };
+  } else if (wiz.step===1){
+    d.querySelectorAll('.tech-btn').forEach(b => b.onclick = () => {
+      wiz.tech = b.dataset.tech; wiz.techName = b.dataset.name;
+      wizGo(()=>{ wiz.step=2; renderWiz(); }, 260);
+    });
+  } else {
+    d.querySelectorAll('.tech-btn').forEach(b => b.onclick = () => {
+      const w = {m:wiz.m, scorer:wiz.scorer, hitZone:wiz.hit||null, landZone:wiz.land||null,
+        tech:wiz.tech, techName:wiz.techName, outcome:b.dataset.outcome, outcomeName:b.dataset.name};
+      clearTimeout(wizTimer);
+      const m = w.m, s = w.scorer;
+      wiz = null;
+      closeDrawer();
+      applyPoint(m, s, w);
+    });
+  }
+}
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeDrawer(); });
+
+/* ---------- 记一球 / 撤销 ---------- */
+function snapshotPush(m){
+  m.undoStack.push(JSON.stringify({serving:m.serving, gamesPlayed:m.gamesPlayed, score:m.score,
+    pLen:m.points.length, state:m.state, winnerSide:m.winnerSide}));
+  if (m.undoStack.length>60) m.undoStack.shift();
+}
+function applyPoint(m, scorer, detail){
+  if (m.state!=='live') return;
+  snapshotPush(m);
+  const d = detail || {};
+  m.points.push({
+    g: m.gamesPlayed.length, no: m.score.A + m.score.B + 1,
+    scorer, server: m.serving,
+    hitZone: d.hitZone || null,
+    landZone: d.landZone || null,
+    tech: d.tech || 'other',
+    techName: d.techName || techMeta(d.tech||'other').n,
+    outcome: d.outcome || null,
+    outcomeName: d.outcomeName || ''
+  });
+  m.score[scorer]++;
+  const p = m.points[m.points.length-1];
+  p.sa = m.score.A; p.sb = m.score.B;
+  runtime.lastFlash = scorer;
+  const gw = gameFinished(m);
+  if (gw){
+    m.gamesPlayed.push({A:m.score.A, B:m.score.B, winner:gw});
+    const need = winGamesNeed(m);
+    if (winsOf(m,gw) >= need){
+      m.state='done'; m.winnerSide=gw;
+    } else {
+      m.score = {A:0,B:0};
+      m.serving = gw;   // 上局胜方下局先发
+    }
+  } else {
+    m.serving = scorer; // 每球得分制：得分方发球
+  }
+  m.updatedAt = Date.now();
+  store.put(m);
+  renderLiveAll(m);
+}
+function undoPoint(m){
+  const snap = m.undoStack.pop();
+  if (!snap) return;
+  const s = JSON.parse(snap);
+  m.serving = s.serving; m.gamesPlayed = s.gamesPlayed; m.score = s.score;
+  m.points = m.points.slice(0, s.pLen); m.state = s.state; m.winnerSide = s.winnerSide;
+  m.updatedAt = Date.now(); store.put(m);
+  renderLiveAll(m);
+  toast('已撤销上一球');
+  navRender();
+}
+
+/* ---------- 侧栏（实时简况） ---------- */
+function renderLiveSide(m){
+  const st = computeStats(m);
+  const host = document.getElementById('liveSideHost');
+  const bar = (name, val, max, cls) => `<div class="bar-row ${cls}"><span class="nm">${esc(name)}</span>
+    <div class="bar-wrap"><div class="bar" style="width:${max?Math.round(val/max*100):0}%"></div></div><span class="cnt">${val}</span></div>`;
+  const techTop = st.techA.slice(0,5);
+  const errTop = st.outcomeB.filter(o=>o.cat==='forced'||o.cat==='unforced').slice(0,4);
+  const agg = zoneAgg(st.landA);
+  host.innerHTML = `
+  <div class="card">
+    <div class="section-head"><h2>实时简况</h2><button class="btn btn-sm ghost" data-goto="stats:${m.id}">完整统计</button></div>
+    <div class="kv-big" style="margin-bottom:14px">
+      <div><div class="stat-num" style="color:#4ED289">${st.mine.total}</div><div class="stat-cap">总得球</div></div>
+      <div><div class="stat-num" style="color:#F07B5E">${st.theirs.total}</div><div class="stat-cap">总失球</div></div>
+      <div><div class="stat-num" style="color:var(--shuttle)">${st.maxStreakA}</div><div class="stat-cap">我方最长连续</div></div>
+    </div>
+    <div class="tech-group-title" style="font-size:12.5px">我方得分构成</div>
+    <div class="stack">
+      <div class="stack-item" style="width:${pct(st.mine.winner,st.mine.total)}%;background:var(--court)" title="直接得分"></div>
+      <div class="stack-item" style="width:${pct(st.mine.forced,st.mine.total)}%;background:#69C08E" title="对方受迫送分"></div>
+      <div class="stack-item" style="width:${pct(st.mine.unforced,st.mine.total)}%;background:#EFA18C" title="对方主动失误送分"></div>
+      <div class="stack-item" style="width:${pct(st.mine.lucky,st.mine.total)}%;background:var(--shuttle)" title="运气球"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--court)"></i>直接 ${st.mine.winner}</span>
+      <span><i style="background:#69C08E"></i>迫送 ${st.mine.forced}</span>
+      <span><i style="background:#EFA18C"></i>白送 ${st.mine.unforced}</span>
+      <span><i style="background:var(--shuttle)"></i>运 ${st.mine.lucky}</span>
+    </div>
+    <div class="tech-group-title" style="font-size:12.5px;margin-top:16px">我方得分手段 TOP</div>
+    ${techTop.length?techTop.map(t=>bar(t.name,t.total,techTop[0].total,'a')).join(''):'<div class="chart-note">还没有得分记录</div>'}
+    <div class="tech-group-title" style="font-size:12.5px;margin-top:16px">主要丢球原因</div>
+    ${errTop.length?errTop.map(o=>bar(o.n,o.cnt,errTop[0].cnt,'b')).join(''):'<div class="chart-note">还没丢过球</div>'}
+    ${agg?`<div class="tech-group-title" style="font-size:12.5px;margin-top:16px">我方进攻落点热区</div>
+      ${renderHeat(st.landA)}
+      <div class="heat-note">${agg.txt} · 最热：${ZONES[agg.maxEl.z].n}（${agg.maxEl.n}）</div>`:''}
+  </div>`;
+}
+const pct = (v,t) => t? Math.max(0,Math.min(100,Math.round(v/t*100))) : 0;
+
+/* =====================================================================
+   统计计算
+   ===================================================================== */
+function computeStats(m){
+  const pts = m.points;
+  const mine = {winner:0, forced:0, unforced:0, lucky:0, total:0};
+  const theirs = {winner:0, forced:0, unforced:0, lucky:0, total:0};
+  const outcomeA = [], outcomeB = [];             // 结果细分 [{k,n,cat,cnt}]
+  const techA = [], techB = [];                   // 手份 [{tech,name,total,winner,forced,unforced,lucky}]
+  const hitA = {}, landA = {}, hitB = {}, landB = {};  // 9宫格频次
+  const zone = {aHit:0, aLand:0, bHit:0, bLand:0};
+  let runA=0, runB=0, maxStreakA=0, maxStreakB=0;
+  const serve = {A:{t:0,w:0}, B:{t:0,w:0}};
+  const key = {won:0, lost:0};
+  const f = m.format;
+  const tTally = (arr, p) => {
+    const k = p.tech || p.techName;
+    let t = arr.find(x=>x.tech===k);
+    if (!t){ t = {tech:k, name:p.techName, total:0, winner:0, forced:0, unforced:0, lucky:0}; arr.push(t); }
+    t.total++;
+    t[catOfPoint(p)]++;
+  };
+  const oTally = (arr, p) => {
+    const ok = p.outcome || ('legacy_'+catOfPoint(p));
+    let o = arr.find(x=>x.k===ok);
+    if (!o){ o = {k:ok, n: p.outcome ? p.outcomeName : CAT_NAME[catOfPoint(p)]+'（旧版未细分）', cat:catOfPoint(p), cnt:0}; arr.push(o); }
+    o.cnt++;
+  };
+  for (const p of pts){
+    const cat = catOfPoint(p);
+    if (p.scorer === 'A'){
+      mine.total++;
+      runA++; runB=0; maxStreakA = Math.max(maxStreakA, runA);
+      mine[cat] = (mine[cat]||0)+1;
+      tTally(techA, p); oTally(outcomeA, p);
+      if (p.hitZone){ hitA[p.hitZone]=(hitA[p.hitZone]||0)+1; zone.aHit++; }
+      if (p.landZone){ landA[p.landZone]=(landA[p.landZone]||0)+1; zone.aLand++; }
+    } else {
+      theirs.total++;
+      runB++; runA=0; maxStreakB = Math.max(maxStreakB, runB);
+      theirs[cat] = (theirs[cat]||0)+1;
+      tTally(techB, p); oTally(outcomeB, p);
+      if (p.hitZone){ hitB[p.hitZone]=(hitB[p.hitZone]||0)+1; zone.bHit++; }
+      if (p.landZone){ landB[p.landZone]=(landB[p.landZone]||0)+1; zone.bLand++; }
+    }
+    if (serve[p.server]){ serve[p.server].t++; if (p.server===p.scorer) serve[p.server].w++; }
+    const beforeA = p.sa, beforeB = p.sb;
+    if (Math.max(beforeA, beforeB) >= f.target - 3){ if (p.scorer==='A') key.won++; else key.lost++; }
+  }
+  [outcomeA,outcomeB].forEach(a=>a.sort((x,y)=>y.cnt-x.cnt));
+  [techA,techB].forEach(a=>a.sort((x,y)=>y.total-x.total));
+  const perGame = [];
+  for (let i=0;i<m.gamesPlayed.length;i++) perGame.push(m.gamesPlayed[i]);
+  return {mine, theirs, outcomeA, outcomeB, techA, techB, hitA, landA, hitB, landB, zone,
+    maxStreakA, maxStreakB, serve, key, perGame,
+    withZone: pts.filter(p=>p.hitZone||p.landZone).length};
+}
+
+/* ---------- 9宫格热力图与区域聚合 ---------- */
+function renderHeat(freq, red){
+  const vals = Object.values(freq||{});
+  const max = Math.max(1, ...(vals.length?vals:[1]));
+  const cells = ZONE_ORDER.map(z=>{
+    const c = (freq||{})[z]||0;
+    const a = Math.round(c/max*100)/100;
+    return `<div class="heat-cell ${c?'':'empty'}" style="--a:${a}" title="${ZONES[z].n}：${c} 球">
+      <b>${c||'·'}</b><span>${ZONES[z].n}</span></div>`;
+  }).join('');
+  return `<div class="heat-grid ${red?'h-b':''}"><span class="net-tag">网</span>${cells}</div>`;
+}
+function zoneAgg(freq){
+  let total=0, maxEl=null;
+  const area={'前场':0,'中场':0,'后场':0}, side={'左':0,'中':0,'右':0};
+  for (const z of Object.keys(freq||{})){
+    const n = freq[z]; if(!n) continue;
+    total+=n; area[ZONE_AREA(z)]+=n; side[ZONE_SIDE(z)]+=n;
+    if (!maxEl||n>maxEl.n) maxEl={z,n};
+  }
+  if (!total) return null;
+  const p = v=>Math.round(v/total*100);
+  return {total, maxEl, area, side,
+    txt:`前场 ${p(area['前场'])}% · 中场 ${p(area['中场'])}% · 后场 ${p(area['后场'])}%　｜　左 ${p(side['左'])}% / 中 ${p(side['中'])}% / 右 ${p(side['右'])}%`};
+}
+
+/* =====================================================================
+   统计页
+   ===================================================================== */
+let statTab = 'struct';
+function viewStats(id){
+  const m = store.get(id);
+  if(!m){ location.hash='#/home'; return; }
+  const tabs = [['struct','得失分结构'],['tech','手段与结果'],['zones','位置热区'],['momentum','走势·关键分'],['detail','逐球明细']];
+  document.getElementById('app').innerHTML = `
+    <div class="toolbar-row">
+      <a class="btn btn-sm ghost" href="${m.state==='live'?'#/live/'+id:'#/home'}">← ${m.state==='live'?'返回记录':'返回列表'}</a>
+      <div class="mini-tabs">${tabs.map(t=>`<button class="mini-tab ${statTab===t[0]?'active':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn btn-sm" id="csvBtn" title="逐球数据导出，可导入 Excel">导出 CSV</button>
+      <button class="btn btn-sm" id="jsonBtn">导出 JSON</button>
+      <button class="btn btn-sm ghost" id="importBtn" title="从其他设备导出的 JSON 备份恢复到本机">导入 JSON</button>
+      <button class="btn btn-sm ghost" onclick="window.print()">打印</button>
+    </div>
+    <div class="card" style="padding:20px">
+      ${statHeader(m)}
+    </div>
+    <div id="statBody"></div>`;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ statTab=b.dataset.tab; viewStats(id); });
+  document.getElementById('csvBtn').onclick = ()=>exportCSV(m);
+  document.getElementById('jsonBtn').onclick = ()=>exportJSON(m);
+  renderStatBody(m);
+}
+function statHeader(m){
+  const rows = [
+    ...m.gamesPlayed.map((g,i)=>({i:i+1, a:g.A, b:g.B, w:g.winner})),
+    ...(m.state==='live'&&m.points.length?[{i:m.gamesPlayed.length+1, a:m.score.A, b:m.score.B, w:null}]:[])
+  ];
+  const cw = m.winnerSide==='A'?'win':m.winnerSide==='B'?'lose':'';
+  const bd = m.state==='live'?'<span class="result-badge live">进行中</span>':(cw?`<span class="result-badge ${cw}">${m.winnerSide==='A'?'我方胜':'对方胜'}</span>`:'');
+  return `
+    <div class="meta-line"><span>${esc(m.meta.eventName)}</span><span>${esc(m.meta.date)}</span>
+      ${m.meta.stage?`<span>· ${esc(m.meta.stage)}</span>`:''}<span>· ${m.meta.type}</span>
+      ${m.meta.venue?`<span>· ${esc(m.meta.venue)}</span>`:''}
+      <span>· ${m.format.games}局${m.format.target}分${m.format.cap?`（封顶${m.format.cap}）`:''}${m.format.deuce?' · 平分净胜2':''}</span> ${bd}</div>
+    <div class="match-row" style="justify-content:space-between;width:100%">
+      <div>
+        <div class="sb-role" style="text-align:left">我方</div>
+        <div class="sb-name a" style="justify-content:flex-start">${esc(m.meta.playerA)}</div>
+      </div>
+      <div class="scores-line">${rows.map(r=>`<span class="game-tag">第${r.i}局</span><span style="color:#4ED289">${r.a}</span><span class="sep">:</span><span style="color:#F07B5E">${r.b}</span>`).join('')}</div>
+      <div style="text-align:right">
+        <div class="sb-role">对方</div>
+        <div class="sb-name b">${esc(m.meta.playerB)}</div>
+      </div>
+    </div>
+    ${m.meta.note?`<div class="chart-note">备注：${esc(m.meta.note)}</div>`:''}`;
+}
+function renderStatBody(m){
+  const st = computeStats(m), f = m.format, host = document.getElementById('statBody');
+  if (!m.points.length){ host.innerHTML = `<div class="card empty-state">还没有记录任何一球。<a href="#/live/${m.id}" style="color:var(--shuttle)">去记录 →</a></div>`; return; }
+  if (statTab==='struct') return renderStruct(m, st, host);
+  if (statTab==='tech') return renderTech(m, st, host);
+  if (statTab==='zones') return renderZones(m, st, host);
+  if (statTab==='momentum') return renderMomentum(m, st, host);
+  return renderDetail(m, st, host);
+}
+function barChart(rows, cls, emptyText){
+  if (!rows.length) return `<div class="chart-note">${emptyText||'暂无数据'}</div>`;
+  const max = rows[0].n;
+  return `<div>${rows.map(t=>`<div class="bar-row ${cls}"><span class="nm" title="${esc(t.name)}">${esc(t.name)}</span>
+    <div class="bar-wrap"><div class="bar" style="width:${Math.round(t.n/max*100)}%"></div></div><span class="cnt">${t.n}</span></div>`).join('')}</div>`;
+}
+function renderStruct(m, st, host){
+  const myTotal = st.mine.total, opTotal = st.theirs.total;
+  const w = (v,t)=> pct(v,t)+'%';
+  const ocBar = (o, max, cls) => `<div class="bar-row ${cls}"><span class="nm" title="${esc(o.n)}">${esc(o.n)}</span>
+    <div class="bar-wrap"><div class="bar" style="width:${Math.round(o.cnt/max*100)}%"></div></div><span class="cnt">${o.cnt}</span></div>`;
+  const ocMaxA = st.outcomeA.length ? st.outcomeA[0].cnt : 1;
+  const ocMaxB = st.outcomeB.length ? st.outcomeB[0].cnt : 1;
+  const quad = (num, cls, cap) => `<div class="card" style="background:#171A20;border:1px solid var(--line-soft)"><div class="stat-num" style="color:${cls}">${num}</div><div class="stat-cap">${cap}</div></div>`;
+  host.innerHTML = `
+  <div class="card">
+    <div class="section-head"><h2>得失分结构</h2><span class="note">共 ${m.points.length} 球 · 每球得分制</span></div>
+    <div class="grid-2">
+      <div>
+        <div class="tech-group-title" style="font-size:12.5px">我方 ${myTotal} 分 · 从哪来</div>
+        <div class="stack">
+          <div class="stack-item" style="width:${w(st.mine.winner,myTotal)};background:var(--court)" title="直接得分 ${st.mine.winner}"></div>
+          <div class="stack-item" style="width:${w(st.mine.forced,myTotal)};background:#69C08E" title="对方受迫送分 ${st.mine.forced}"></div>
+          <div class="stack-item" style="width:${w(st.mine.unforced,myTotal)};background:#EFA18C" title="对方白送 ${st.mine.unforced}"></div>
+          <div class="stack-item" style="width:${w(st.mine.lucky,myTotal)};background:var(--shuttle)" title="运气球 ${st.mine.lucky}"></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--court)"></i>直接 ${st.mine.winner}</span>
+          <span><i style="background:#69C08E"></i>迫送 ${st.mine.forced}</span>
+          <span><i style="background:#EFA18C"></i>白送 ${st.mine.unforced}</span>
+          <span><i style="background:var(--shuttle)"></i>运 ${st.mine.lucky}</span>
+        </div>
+        <div class="chart-note">${myTotal?`每 10 球约 ${Math.round(st.mine.winner/myTotal*10)} 球主动置死、${Math.round((st.mine.forced+st.mine.unforced)/myTotal*10)} 球来自对方失误。`:''}主动得分占比高说明杀伤力强；“白送”占比高则是对方失误多，维持压迫即可。</div>
+      </div>
+      <div>
+        <div class="tech-group-title" style="font-size:12.5px">我方失 ${opTotal} 分 · 丢在哪</div>
+        <div class="stack">
+          <div class="stack-item" style="width:${w(st.theirs.winner,opTotal)};background:var(--cork)" title="被直接杀死 ${st.theirs.winner}"></div>
+          <div class="stack-item" style="width:${w(st.theirs.forced,opTotal)};background:#D97A62" title="我受迫失误 ${st.theirs.forced}"></div>
+          <div class="stack-item" style="width:${w(st.theirs.unforced,opTotal)};background:#EFA18C" title="我方白送 ${st.theirs.unforced}"></div>
+          <div class="stack-item" style="width:${w(st.theirs.lucky,opTotal)};background:var(--shuttle)" title="对方运气 ${st.theirs.lucky}"></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--cork)"></i>被杀 ${st.theirs.winner}</span>
+          <span><i style="background:#D97A62"></i>被迫失 ${st.theirs.forced}</span>
+          <span><i style="background:#EFA18C"></i>白送 ${st.theirs.unforced}</span>
+          <span><i style="background:var(--shuttle)"></i>对方运 ${st.theirs.lucky}</span>
+        </div>
+        <div class="chart-note">${opTotal?((st.theirs.forced+st.theirs.unforced>st.theirs.winner)?'失分大头是自己失误（含受迫）：先减下网出界，再谈进攻加码。':'失分多为对方直接得分：防守与限制对方进攻是主要课题。'):''}</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-head"><h2>结果细分 · 每一球怎么丢的</h2><span class="note">第 ③ 层记录 · 共 10 类专业归因</span></div>
+    <div class="grid-2">
+      <div><div class="tech-group-title" style="font-size:12.5px">我方得分原因</div>
+        ${st.outcomeA.length?st.outcomeA.map(o=>ocBar(o,ocMaxA,'a')).join(''):'<div class="chart-note">暂无</div>'}</div>
+      <div><div class="tech-group-title" style="font-size:12.5px">我方丢球原因</div>
+        ${st.outcomeB.length?st.outcomeB.map(o=>ocBar(o,ocMaxB,'b')).join(''):'<div class="chart-note">暂无</div>'}</div>
+    </div>
+    <div class="chart-note">判断口径：最后一拍的压迫直接导致对方失手记“受迫”；对方没碰到球（球速穿透·调动空档·落点刁钻·误判不接）记“直接得分”。</div>
+  </div>
+  <div class="card">
+    <div class="section-head"><h2>四象限账本</h2><span class="note">得与失的镜像对照</span></div>
+    <div class="stat-grid">
+      ${quad('+'+st.mine.winner,'#4ED289','我方直接得分')}
+      ${quad('-'+st.theirs.winner,'#F07B5E','被对方直接杀死')}
+      ${quad('+'+st.mine.forced,'#69C08E','对方受迫失误送分')}
+      ${quad('-'+st.theirs.forced,'#D97A62','我方受迫失误送分')}
+      ${quad('+'+st.mine.unforced,'#8FBF9F','对方主动失误白送')}
+      ${quad('-'+st.theirs.unforced,'#EFA18C','我方主动失误白送')}
+      ${quad('+'+st.mine.lucky,'var(--shuttle)','我方运气球')}
+      ${quad('-'+st.theirs.lucky,'var(--shuttle)','对方运气球')}
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-head"><h2>发球与接发</h2><span class="note">羽毛球每球得分制：得分方获得发球权</span></div>
+    <div class="kv-big">
+      <div><div class="stat-num" style="color:#4ED289">${st.serve.A.t?Math.round(st.serve.A.w/st.serve.A.t*100)+'%':'—'}</div>
+        <div class="stat-cap">我方发球轮得分率（${st.serve.A.w}/${st.serve.A.t}）</div></div>
+      <div><div class="stat-num" style="color:#F07B5E">${st.serve.B.t?Math.round((st.serve.B.t-st.serve.B.w)/st.serve.B.t*100)+'%':'—'}</div>
+        <div class="stat-cap">对方发球被我抢分率（${st.serve.B.t-st.serve.B.w}/${st.serve.B.t}）</div></div>
+      <div><div class="stat-num" style="color:var(--shuttle)">${st.maxStreakA}</div><div class="stat-cap">最长连续得分（对方 ${st.maxStreakB}）</div></div>
+    </div>
+    <div class="chart-note">业余比赛大量得分集中在发接发前 3 拍。发球轮得分率过低，说明发球落点或第 3 拍衔接需加强；接发抢分若低于 30%，建议增加推压接发。</div>
+  </div>`;
+}
+function renderTech(m, st, host){
+  const techTable = (rows, who) => {
+    if (!rows.length) return '<div class="chart-note">暂无数据</div>';
+    const maxT = rows[0].total || 1;
+    return `<div class="table-wrap"><table class="pt-table"><thead><tr>
+      <th>手段</th><th>得分</th><th>直接得分</th><th>对方受迫送</th><th>对方白送</th><th>运气</th><th>占${who==='A'?'我方':'对方'}得分</th></tr></thead><tbody>
+      ${rows.map(t=>`<tr><td><b>${esc(t.name)}</b></td><td class="mono">${t.total}</td>
+        <td class="mono" style="color:#7BE0A9">${t.winner}</td>
+        <td class="mono" style="color:#9AD0B0">${t.forced}</td>
+        <td class="mono" style="color:#F0B893">${t.unforced}</td>
+        <td class="mono" style="color:var(--shuttle)">${t.lucky}</td>
+        <td><div class="bar-wrap" style="height:9px;width:64px;display:inline-block;vertical-align:middle"><div class="bar" style="width:${Math.round(t.total/maxT*100)}%;height:100%"></div></div> <span class="mono">${Math.round(t.total/maxT*100)}%</span></td></tr>`).join('')}</tbody></table></div>`;
+  };
+  const best = st.techA.length ? st.techA[0] : null;
+  const worst = st.techB.length ? st.techB[0] : null;
+  host.innerHTML = `
+  <div class="card">
+    <div class="section-head"><h2>我方得分手段详情</h2><span class="note">手段 × 结果交叉 · 第 ②③ 层</span></div>
+    ${techTable(st.techA,'A')}
+    <div class="chart-note">“直接得分”高的才是真正的得分武器；“受迫送分”高的手段压迫性强；若某手段得分主要靠“白送”，它其实只是过渡球，别当杀招用。${best?`头号得分点：${esc(best.name)}（${best.total} 分）。`:''}</div>
+  </div>
+  <div class="card">
+    <div class="section-head"><h2>对方得分手段 · 我方怎么被拿分的</h2><span class="note">防守弱项分析 · 第 ②③ 层镜像</span></div>
+    ${techTable(st.techB,'B')}
+    <div class="chart-note">重点盯“直接得分”占比最高的对方手段——那是我方防不住的球。${worst?`本局对方主要武器：${esc(worst.name)}（${worst.total} 分），针对性调整站位与出球限制。`:''}</div>
+  </div>`;
+}
+
+/* ---------- 位置热区 tab ---------- */
+function renderZones(m, st, host){
+  if (!st.withZone){
+    host.innerHTML = `<div class="card empty-state">这场比赛还没有位置记录。<br>记录时在第 ① 步选好“击球位置＋落点”，这里就会生成进攻起板、落点和防守弱区四张热区图。<br><a href="#/live/${m.id}" style="color:var(--shuttle)">去记录 →</a></div>`;
+    return;
+  }
+  const aggHit = zoneAgg(st.hitA), aggLand = zoneAgg(st.landA);
+  const aggBL = zoneAgg(st.landB), aggBH = zoneAgg(st.hitB);
+  const block = (title, note, heat, agg, hint) => `<div>
+    <div class="tech-group-title" style="font-size:12.5px">${title}<span class="hint">${note}</span></div>
+    ${heat}
+    ${agg?`<div class="heat-note">${agg.txt}${agg.maxEl && agg.maxEl.n>1?` · 最热：${ZONES[agg.maxEl.z].n}（${agg.maxEl.n}）`:''}</div>`:'<div class="heat-note">暂无该维度的位置记录</div>'}
+    ${hint?`<div class="heat-note" style="color:#8A9098">${hint}</div>`:''}
+  </div>`;
+  const hitHint = aggHit ? (aggHit.area['后场']/aggHit.total > 0.45
+    ? '后场起板占近半：杀吊为主的进攻模式，注意保持下压连续性和体能分配。'
+    : '起板分布较散：网前抢点与后场下压结合，进攻面更宽，对方难以针对性防守。') : '';
+  const landHint = aggLand ? (aggLand.area['前场']/aggLand.total > 0.4
+    ? '得分落点集中前场：搓勾扑的小球杀伤力大，继续压网。'
+    : '落点分布两角开花：拉开能力好，继续通过大对角调动制造空档。') : '';
+  const defHint = aggBL ? (['前场','中场','后场'].reduce((a,b)=>aggBL.area[a]>=aggBL.area[b]?a:b) === '前场'
+    ? '失分集中在前场：网前被搓勾做死，压网意识与上网步法要加强。'
+    : ['前场','中场','后场'].reduce((a,b)=>aggBL.area[a]>=aggBL.area[b]?a:b) === '后场'
+      ? '底线区被打穿：被动挑球质量不足，防杀准备要提前，重心压低。'
+      : '失分集中在中场两腰：平抽挡对抗中处于下风，抽挡技术与站位需练。') : '';
+  host.innerHTML = `
+  <div class="card">
+    <div class="section-head"><h2>进攻地理 · 我方</h2><span class="note">第 ① 层位置 · 颜色越深越集中</span></div>
+    <div class="heat-pair">
+      ${block('击球位置 · 从哪里起板得分',`${st.zone.aHit} 球有记录`,renderHeat(st.hitA),aggHit,hitHint)}
+      ${block('进攻落点 · 打到对方哪里得分',`${st.zone.aLand} 球有记录`,renderHeat(st.landA),aggLand,landHint)}
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-head"><h2>防守地理 · 我方</h2><span class="note">红色越深 = 被打穿越狠</span></div>
+    <div class="heat-pair">
+      ${block('失分位置 · 对方把球打到我方哪里丢的分',`${st.zone.bLand} 球有记录`,renderHeat(st.landB,true),aggBL,defHint)}
+      ${block('对方起板位置 · 从哪里打我的',`${st.zone.bHit} 球有记录`,renderHeat(st.hitB,true),aggBH,'这张图和“失分位置”对照看：对方习惯的起板点 → 到我方场地的杀伤落点，就是他的主攻套路。')}
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-head"><h2>热区速读</h2></div>
+    <div class="chart-note" style="line-height:2">
+      <span class="heat-badge">进攻起板 ${st.zone.aHit} 球</span>
+      <span class="heat-badge">进攻落点 ${st.zone.aLand} 球</span>
+      <span class="heat-badge">失分位置 ${st.zone.bLand} 球</span>
+      <span class="heat-badge">对方起板 ${st.zone.bHit} 球</span>
+      其余 ${m.points.length - st.withZone} 球未记位置（跳过或旧版数据）。
+      热区反映的是最后一拍的击球＆落点，发接发前段过程不计入——若需要记录多拍链路，建议在技术备注里补充。
+    </div>
+  </div>`;
+}
+function renderMomentum(m, st, host){
+  const games = new Map();
+  m.points.forEach(p=>{ if(!games.has(p.g)) games.set(p.g,[]); games.get(p.g).push(p); });
+  const W = 900, H = 190, PAD = 26;
+  const charts = [...games.entries()].map(([gi, pts])=>{
+    const n = pts.length;
+    const maxD = Math.max(...pts.map(p=>Math.abs(p.sa-p.sb)), 1);
+    const yScale = (H-40)/2/Math.max(maxD, 4);
+    const x = i => PAD + (W-2*PAD) * (n>1? i/(n-1):.5);
+    const y = v => H/2 + 14 - v*yScale;
+    const path = pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.sa-p.sb).toFixed(1)}`).join('');
+    const area = path + `L${x(n-1).toFixed(1)},${(H/2+14).toFixed(1)}L${x(0).toFixed(1)},${(H/2+14).toFixed(1)}Z`;
+    return `<div style="margin-top:14px">
+      <div class="tech-group-title" style="font-size:12.5px">第 ${gi+1} 局 · ${pts[pts.length-1].sa}-${pts[pts.length-1].sb}${m.gamesPlayed[gi]?'（'+(m.gamesPlayed[gi].winner==='A'?'我方胜':'对方胜')+'）':'（进行中）'}</div>
+      <svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="第${gi+1}局分差走势">
+        <line class="diff-zero" x1="${PAD}" y1="${H/2+14}" x2="${W-PAD}" y2="${H/2+14}"/>
+        <path d="${area}" style="fill:rgba(53,179,107,.13)"/>
+        <path d="${path}" style="fill:none;stroke:#4ED289;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round"/>
+        <text x="${PAD}" y="14" fill="#565B62" font-size="11">0 平衡线</text>
+        <text x="${PAD}" y="30" fill="#456" font-size="10" opacity=".7">我方领先 ↑</text>
+        <text x="${PAD}" y="${H-6}" fill="#456" font-size="10" opacity=".7">对方领先 ↓</text>
+      </svg></div>`;
+  }).join('');
+  const kp = st.key, kpTotal = kp.won + kp.lost;
+  host.innerHTML = `
+  <div class="card">
+    <div class="section-head"><h2>分差走势</h2><span class="note">曲线越贴近 0 线上方说明场面越主动</span></div>
+    ${charts || '<div class="chart-note">暂无数据</div>'}
+    <div class="chart-note">阅读方法：连续下坠 = 被打了一波进攻；缓慢爬升 = 多拍相持占优；剧烈来回 = 关键分拉锯。</div>
+  </div>
+  <div class="card">
+    <div class="section-head"><h2>关键分表现</h2><span class="note">任一方到达 ${m.format.target-3} 分之后的球（如21分制即18分后）</span></div>
+    <div class="kv-big">
+      <div><div class="stat-num" style="color:#4ED289">${kp.won}</div><div class="stat-cap">关键段我方得球</div></div>
+      <div><div class="stat-num" style="color:#F07B5E">${kp.lost}</div><div class="stat-cap">关键段我方失球</div></div>
+      <div><div class="stat-num" style="color:var(--shuttle)">${kpTotal? Math.round(kp.won/kpTotal*100)+'%':'—'}</div><div class="stat-cap">关键段得分率</div></div>
+    </div>
+    <div class="chart-note">${kpTotal===0?'本局尚未进入关键分阶段。':(kp.won>=kp.lost?'关键分敢打敢出手，保持。':'关键分偏保守：对手在决胜阶段得分效率更高，可尝试增加主动进攻与节奏变化。')}</div>
+  </div>
+  <div class="card">
+    <div class="section-head"><h2>各局得失分构成</h2><span class="note">直接 / 迫送 / 白送 / 运　镜像对照</span></div>
+    <div class="table-wrap"><table class="pt-table"><thead><tr><th>局</th><th>比分</th><th>我方得分构成</th><th>对方得分构成（我方丢分）</th></tr></thead><tbody>
+    ${[...games.entries()].map(([gi,pts])=>{
+      const ac = cat => pts.filter(p=>p.scorer==='A'&&catOfPoint(p)===cat).length;
+      const bc = cat => pts.filter(p=>p.scorer==='B'&&catOfPoint(p)===cat).length;
+      const last = pts[pts.length-1];
+      return `<tr><td>第${gi+1}局</td><td class="mono">${last.sa}-${last.sb}</td>
+        <td><span class="side-a">直接${ac('winner')}</span> · <span class="side-a">迫送${ac('forced')}</span> · <span class="side-a">白送${ac('unforced')}</span> · <span class="side-a">运${ac('lucky')}</span></td>
+        <td><span class="side-b">被杀${bc('winner')}</span> · <span class="side-b">被迫失${bc('forced')}</span> · <span class="side-b">白送${bc('unforced')}</span> · <span class="side-b">运${bc('lucky')}</span></td></tr>`;
+    }).join('')}</tbody></table></div>
+  </div>`;
+}
+function renderDetail(m, st, host){
+  const pillCls = p => { const c = catOfPoint(p); return c==='winner'?'cat-winner':c==='lucky'?'cat-lucky':c==='forced'?'cat-fe':'cat-ue'; };
+  const rows = m.points.map((p,i)=>`<tr>
+    <td>第${p.g+1}局</td><td class="mono">${p.no}</td>
+    <td class="mono">${p.server==='A'?'我':'对'}发</td>
+    <td class="mono">${p.sa}-${p.sb}</td>
+    <td class="${p.scorer==='A'?'side-a':'side-b'}">${p.scorer==='A'?'我方':'对方'}</td>
+    <td>${esc(p.techName)}</td>
+    <td class="mono" title="击球位置 → 落点">${zonePair(p)}</td>
+    <td><span class="cat-pill ${pillCls(p)}">${esc(outcomeLabel(p))}</span></td></tr>`).join('');
+  host.innerHTML = `
+  <div class="card">
+    <div class="section-head"><h2>逐球明细</h2><span class="note">共 ${m.points.length} 球 · 位置列为“击球位置→落点”</span></div>
+    <div class="table-wrap"><table class="pt-table">
+      <thead><tr><th>局</th><th>球序</th><th>发球</th><th>比分</th><th>得分方</th><th>手段</th><th>位置</th><th>结果</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="8">暂无记录</td></tr>'}</tbody></table></div>
+  </div>`;
+}
+
+/* =====================================================================
+   导出 / 导入
+   ===================================================================== */
+function download(name, text, type){
+  const blob = new Blob(['\ufeff'+text], {type: type||'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+function exportCSV(m){
+  const head = ['局','球序','发球方','得分后比分','得分方','手段','击球位置','落点','结果'];
+  const csv = [head.join(',')].concat(m.points.map(p=>[
+    `第${p.g+1}局`, p.no, p.server==='A'?m.meta.playerA+'发':m.meta.playerB+'发',
+    `${p.sa}-${p.sb}`, p.scorer==='A'?m.meta.playerA:m.meta.playerB,
+    `"${p.techName}"`,
+    p.hitZone?ZONES[p.hitZone].n:'',
+    p.landZone?ZONES[p.landZone].n:'',
+    `"${outcomeLabel(p)}"`].join(','))).concat([
+    '', `赛事,${m.meta.eventName}`, `日期,${m.meta.date}`, `我方,${m.meta.playerA}`, `对方,${m.meta.playerB}`,
+    `局制,${m.format.games}局${m.format.target}分${m.format.cap?`(封顶${m.format.cap})`:''}`,
+    `比分,${m.gamesPlayed.map(g=>`${g.A}-${g.B}`).join(' / ')}`,
+    `结果,${m.state==='live'?'进行中':m.winnerSide==='A'?'我方胜':m.winnerSide==='B'?'对方胜':'未分胜负'}`]).join('\n');
+  download(`${m.meta.eventName||'比赛'}_${m.meta.date}_逐球记录.csv`, csv, 'text/csv;charset=utf-8');
+  toast('CSV 已导出（含表头，可直接用 Excel 打开）');
+}
+function exportJSON(m){
+  download(`${m.meta.eventName||'比赛'}_${m.meta.date}.json`, JSON.stringify({app:'羽记',version:3,match:m}, null, 2), 'application/json');
+  toast('JSON 已导出，可用于备份或在其他设备导入');
+}
+function importJSON(){
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.style.display = 'none';
+  document.body.appendChild(inp);
+  inp.onchange = () => {
+    const f = inp.files[0]; inp.remove();
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const data = JSON.parse(rd.result);
+        const list = Array.isArray(data) ? data
+          : data.match ? [data.match]
+          : Array.isArray(data.matches) ? data.matches : null;
+        if (!list || !list.some(x => x && x.id && x.meta && x.points))
+          throw new Error('格式不符');
+        const cur = store.all();
+        let added = 0, updated = 0;
+        list.forEach(m => {
+          if (!m || !m.id || !m.meta || !Array.isArray(m.points)) return;
+          const i = cur.findIndex(x => x.id === m.id);
+          if (i >= 0){
+            if ((m.updatedAt||0) > (cur[i].updatedAt||0)){ cur[i] = m; updated++; }
+          } else { cur.unshift(m); added++; }
+        });
+        if (!added && !updated) throw new Error('无新数据');
+        store.save(cur);
+        toast(`导入完成：新增 ${added} 场${updated?`，更新 ${updated} 场`:''}`);
+        navRender(); router();
+      } catch(err){ toast('导入失败：请选择羽记录份导出的 JSON 文件'); }
+    };
+    rd.readAsText(f, 'utf-8');
+  };
+  inp.click();
+}
+
+/* =====================================================================
+   路由
+   ===================================================================== */
+function router(){
+  closeDrawer(); stopCountdown();
+  const h = location.hash || '#/home';
+  const parts = h.slice(2).split('/');
+  navRender();
+  window.scrollTo(0,0);
+  if (parts[0]==='setup') return viewSetup();
+  if (parts[0]==='live' && parts[1]) return viewLive(parts[1]);
+  if (parts[0]==='stats' && parts[1]) return viewStats(parts[1]);
+  return viewHome();
+}
+window.addEventListener('hashchange', router);
+document.getElementById('app').addEventListener('click', e => {
+  if (e.target.closest('#homeImportBtn, #importBtn')){ importJSON(); return; }
+  const del = e.target.closest('.del-match');
+  if (del){
+    const id = del.dataset.del;
+    const m = store.get(id);
+    confirmDialog('删除这场比赛？', `《${esc(m?.meta.eventName||'')}》的 ${m?.points.length||0} 球记录将被永久删除，且无法恢复。`, '确认删除', ()=>{
+      store.remove(id); router(); toast('已删除');
+    }, true);
+    return;
+  }
+  const goto = e.target.closest('[data-goto]');
+  if (goto){ location.hash = '#/'+goto.dataset.goto.replace(':','/'); }
+});
+window.addEventListener('beforeunload', stopCountdown);
+router();
+
+/* 开发/测试钩子（不影响使用） */
+window.__yuji = { store, createMatch, applyPoint, undoPoint, computeStats, PRESETS };
+</script>
+</body>
+</html>
