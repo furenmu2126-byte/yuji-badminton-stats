@@ -1,14 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>羽记 · 羽毛球技术统计</title>
+<title>羽记 · Badminton tracker</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.92em' font-size='88'>🏸</text></svg>">
 <meta name="description" content="场边羽毛球记分与技战术统计板：逐球记录得分/失分方式，局制自由设置，实时技术画像。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
 <style>
 :root{
   --night:#14161A;
@@ -368,24 +365,812 @@ table.pt-table{width:100%;border-collapse:collapse;font-size:13px;min-width:560p
   .bar-row.y .bar{background:#8a8a26!important}
   .wrap{padding:6px}
 }
+
+.topbar-inner,.section-head,.sb-meta,.topnav,.mini-tabs,.live-toolbar,.toolbar-row,.wiz-hintbar{flex-wrap:wrap}
+#locale{background:#20252b;color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;padding:8px;max-width:155px;font-size:14px;min-height:42px}
+#locale:focus-visible{outline:2px solid var(--court)}
+.btn,.navbtn,.zone-cell,.tech-btn,.big-score-btn,.card,.sb-side,.zone-block,.live-col-main,.field,.preset,.sb-meta>*{min-width:0;overflow-wrap:anywhere}
+.tech-btn .tag2{font-size:12px;color:#a9b1b9;letter-spacing:normal}
+.sb-role,.tech-group-title,.stat-cap,.wiz-step{letter-spacing:normal}
+.topnav{justify-content:center}
+.field select,.field input{max-width:100%;min-width:0}
+@media(max-width:900px){
+.brand small{display:none}
+.topbar-inner{gap:6px;padding:6px 10px}
+.topnav{order:3;width:100%;gap:4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.navbtn{display:flex;align-items:center;justify-content:center;min-height:38px;padding:4px;font-size:13px;text-align:center}
+.brand b{font-size:20px}
+#locale{max-width:45%;font-size:16px}
+.mini-tabs{max-width:100%}
+.section-head{gap:6px}
+.match-card>div{flex-wrap:wrap}
+.big-score-btn .lbl{font-size:17px}
+.wiz-step{padding:4px}
+.zone-cell{font-size:12px}
+.sb-role{font-size:10px}
+.input-zone{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+html{scroll-padding-top:115px}
+
+.navbtn,.wiz-sub,.sb-meta .format-pill,.serve-lamp,.wins-line{white-space:normal;overflow-wrap:anywhere}
+.sb-meta .format-pill{max-width:100%}
+@media(max-width:420px){.navbtn{font-size:12px;padding:4px 2px}.brand b{font-size:17px}.wiz-sub{overflow:visible}.sb-meta{gap:4px}.sb-role{overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="#/home"><b>羽<em>记</em>·<em>SHUTTLE</em></b><small>BADMINTON STATPAD · 场边技战术记录</small></a>
-    <nav class="topnav" id="topnav"></nav>
+    <nav class="topnav" id="topnav"></nav><select id="locale" aria-label="语言" title="语言"></select>
   </div>
 </header>
 <main id="app" class="wrap"></main>
 
 <div class="drawer-mask" id="drawerMask"></div>
-<div class="drawer" id="drawer" role="dialog" aria-modal="true"></div>
-<div class="modal-mask" id="modalMask"><div class="modal" id="modalBox"></div></div>
-<div class="toast" id="toast"></div>
+<div class="drawer" id="drawer" aria-label="得分" role="dialog" aria-modal="true"></div>
+<div class="modal-mask" id="modalMask"><div class="modal" id="modalBox" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"></div></div>
+<div class="toast" id="toast" role="status"></div>
 
+<script id="translations" type="text/plain">语言|Language|Bahasa|Bahasa|ภาษา|言語|언어|Sprog
+场边技战术记录~羽毛球技术统计|Badminton tracker|Statistik bulu tangkis|Statistik badminton|สถิติแบดมินตัน|バドミントン記録|배드민턴 기록|Badmintonstatistik
+我的球局|My matches|Pertandingan saya|Perlawanan saya|แมตช์ของฉัน|試合一覧|내 경기|Mine kampe
+技术统计~统计详情~完整统计|Statistics|Statistik|Statistik|สถิติ|統計|통계|Statistik
+新建比赛~NEW MATCH|New match|Laga baru|Perlawanan baharu|สร้างแมตช์|試合を作成|새 경기|Ny kamp
+每一球，|Every rally · |Setiap reli · |Setiap rali · |ทุกแรลลี · |各ラリーの|매 랠리의 |Hver duel · 
+怎么得|Won|Menang|Menang|ได้แต้ม|得点|득점|Vundet
+的？|? |? |? |? |？|? |? 
+怎么丢|Lost|Kalah|Kalah|เสียแต้ม|失点|실점|Tabt
+场边逐球速记 · 得失分技术归因 · 赛后即出技术画像。|Log each rally and see why points were won or lost. |Catat tiap reli dan analisis hasilnya. |Catat setiap rali dan analisis hasilnya. |บันทึกและวิเคราะห์ผลทุกแรลลี |各ラリーを記録し、得失点を分析。|랠리별 득실점을 기록하고 분석하세요. |Registrér hver duel og se årsagen til pointene. 
+数据 100% 只存本机浏览器，不上传、无服务器、完全私有。~所有数据仅保存在本设备浏览器中，不联网上报，可随时导出备份|Stored only in this browser. No uploads. Export to back up.|Hanya di peramban ini. Tanpa unggahan. Ekspor untuk cadangan.|Hanya dalam pelayar ini. Tiada muat naik. Eksport untuk sandaran.|เก็บในเบราว์เซอร์นี้เท่านั้น ไม่มีการอัปโหลด ส่งออกเพื่อสำรองข้อมูล|このブラウザーにのみ保存。送信なし。書き出してバックアップ可能。|이 브라우저에만 저장됩니다. 업로드 없이 내보내기로 백업하세요.|Kun i denne browser. Ingen upload. Eksportér en sikkerhedskopi.
+还没有比赛。点右上角「＋ 新建比赛」，30 秒就能开始记录第一球。|No matches yet. Tap + New match to begin.|Belum ada laga. Ketuk + Laga baru.|Belum ada perlawanan. Tekan + Perlawanan baharu.|ยังไม่มีแมตช์ แตะ + สร้างแมตช์ เพื่อเริ่ม|試合がありません。「＋ 試合を作成」で開始。|경기가 없습니다. + 새 경기를 눌러 시작하세요.|Ingen kampe endnu. Tryk på + Ny kamp.
+场记录 · 仅保存在本机，可导出备份|matches · Local only · Export to back up|laga · Lokal · Ekspor cadangan|perlawanan · Setempat · Eksport sandaran|แมตช์ · ในเครื่อง · ส่งออกเพื่อสำรอง|試合 · 端末内のみ · 書き出し可能|경기 · 기기에만 저장 · 백업 가능|kampe · Lokalt · Eksportér kopi
+从其他设备导出的 JSON 备份恢复到本机|Restore JSON backup|Pulihkan cadangan JSON|Pulihkan sandaran JSON|กู้คืนข้อมูล JSON|JSONから復元|JSON 백업 복원|Gendan JSON-kopi
+导入|Import|Impor|Import|นำเข้า|読み込み|가져오기|Importér
+导出|Export|Ekspor|Eksport|ส่งออก|書き出し|내보내기|Eksportér
+打印|Print|Cetak|Cetak|พิมพ์|印刷|인쇄|Udskriv
+逐球数据导出，可导入 Excel|Rallies for Excel|Reli untuk Excel|Rali untuk Excel|แรลลีสำหรับ Excel|Excel用ラリー記録|Excel용 랠리 기록|Dueller til Excel
+已完成|Completed|Selesai|Selesai|จบแล้ว|終了済み|완료|Afsluttet
+进行中|Live|Berlangsung|Sedang bermain|กำลังแข่ง|進行中|진행 중|I gang
+结束·未分胜负~比赛已结束（未分胜负）|Ended · No winner|Selesai · Seri|Tamat · Seri|จบโดยไม่มีผู้ชนะ|終了・引き分け|종료 · 무승부|Slut · Uafgjort
+继续记录~返回记录~去记录|Resume|Lanjutkan|Sambung|บันทึกต่อ|記録に戻る|기록 계속|Fortsæt
+删除|Delete|Hapus|Padam|ลบ|削除|삭제|Slet
+取消|Cancel|Batal|Batal|ยกเลิก|キャンセル|취소|Annuller
+填好双方与局制，交给场边记录员即可开打。|Enter both sides and choose a format.|Isi kedua pihak dan pilih format.|Isi kedua-dua pihak dan pilih format.|กรอกชื่อทั้งสองฝ่ายและเลือกรูปแบบ|両者の名前と試合形式を設定してください。|양측 이름과 경기 방식을 입력하세요.|Angiv begge sider og vælg format.
+比赛信息|Match details|Detail laga|Butiran perlawanan|รายละเอียดแมตช์|試合情報|경기 정보|Kampinfo
+赛事名称|Event|Nama acara|Nama acara|รายการ|大会名|대회명|Turnering
+例：2026 秋季俱乐部单打赛|Club singles 2026|Tunggal klub 2026|Perseorangan kelab 2026|เดี่ยวสโมสร 2026|クラブシングルス 2026|클럽 단식 2026|Klubsingle 2026
+比赛日期|Date|Tanggal|Tarikh|วันที่|日付|날짜|Dato
+阶段|Stage|Babak|Peringkat|รอบ|ラウンド|단계|Runde
+循环赛 / 小组赛|Group stage|Fase grup|Peringkat kumpulan|รอบแบ่งกลุ่ม|予選リーグ|조별 리그|Gruppespil
+淘汰赛|Knockout|Sistem gugur|Kalah mati|แพ้คัดออก|トーナメント|토너먼트|Knockout
+半决赛|Semifinal|Semifinal|Separuh akhir|รอบรองชนะเลิศ|準決勝|준결승|Semifinale
+决赛|Final|Final|Akhir|รอบชิงชนะเลิศ|決勝|결승|Finale
+友谊赛|Friendly|Persahabatan|Persahabatan|กระชับมิตร|親善試合|친선 경기|Venskabskamp
+训练赛~练习赛|Training match|Laga latihan|Perlawanan latihan|ซ้อมแข่ง|練習試合|연습 경기|Træningskamp
+练习局|Practice game|Gim latihan|Set latihan|เกมฝึกซ้อม|練習ゲーム|연습 게임|Træningssæt
+项目|Discipline|Nomor|Kategori|ประเภท|種目|종목|Kategori
+单打|Singles|Tunggal|Perseorangan|เดี่ยว|シングルス|단식|Single
+双打（填写姓名时可用 "甲 / 乙"）~双打|Doubles (A / B)|Ganda (A / B)|Beregu (A / B)|คู่ (A / B)|ダブルス (A / B)|복식 (A / B)|Double (A / B)
+我方姓名|Our name|Nama kita|Nama kita|ชื่อฝ่ายเรา|自分の名前|우리 이름|Vores navn
+对方姓名|Opponent name|Nama lawan|Nama lawan|ชื่อคู่แข่ง|相手の名前|상대 이름|Modstanders navn
+（绿方）~GREEN|Green|Hijau|Hijau|เขียว|緑|초록|Grøn
+（红方）~RED|Red|Merah|Merah|แดง|赤|빨강|Rød
+例：小李|Alex|Budi|Amir|สมชาย|太郎|민수|Bo
+例：老王|Sam|Ayu|Siti|มาลี|花子|지수|Ida
+场地 / 球馆|Venue|Tempat|Tempat|สนาม|会場|경기장|Spillested
+选填|Optional|Opsional|Pilihan|ไม่บังคับ|任意|선택 사항|Valgfrit
+先发球方|First server|Servis pertama|Servis pertama|ฝ่ายเสิร์ฟก่อน|最初のサーバー|선서브|Første serv
+我方先发~我发|We serve|Kita servis|Kita servis|เราเสิร์ฟ|自分がサーブ|우리 서브|Vi server
+对方先发~对发|They serve|Lawan servis|Lawan servis|คู่แข่งเสิร์ฟ|相手がサーブ|상대 서브|De server
+备注|Notes|Catatan|Nota|หมายเหตุ|メモ|메모|Noter
+例：场地较滑、对方左手持拍、第三局逆光|Slippery floor, left-handed opponent|Lantai licin, lawan kidal|Lantai licin, lawan kidal|พื้นลื่น คู่แข่งถนัดซ้าย|床が滑る、相手は左利き|미끄러운 바닥, 왼손잡이 상대|Glat gulv, venstrehåndet modstander
+局制|Format|Format|Format|รูปแบบ|試合形式|경기 방식|Format
+按本场比赛规程选择；训练赛可选自定义。|Follow event rules. Custom formats suit practice.|Ikuti aturan acara. Sesuaikan untuk latihan.|Ikut peraturan acara. Sesuaikan untuk latihan.|เลือกตามกติกา กำหนดเองได้เมื่อฝึกซ้อม|大会規定に従い、練習ではカスタムを選べます。|대회 규정을 따르세요. 연습은 직접 설정할 수 있습니다.|Følg turneringsreglerne. Tilpas til træning.
+21分制 · 3局2胜|21 points · Best of 3|21 poin · Menang 2 dari 3|21 mata · Menang 2 daripada 3|21 แต้ม · ชนะ 2 ใน 3|21点・2ゲーム先取|21점 · 3게임 2선승|21 point · Bedst af 3
+按赛事采用~现行|Per event rules|Sesuai aturan|Ikut peraturan|ตามรายการ|大会規定による|대회별 적용|Efter reglement
+每局21分。20平后须净胜2分，29平时先得第30分者胜。适用于仍采用21分制的比赛。|For 21-point events. At 20-all win by two. At 29-all the next point wins.|Untuk laga 21 poin. Saat 20 sama unggul dua, saat 29 sama poin berikutnya menang.|Untuk acara 21 mata. Pada 20 sama menang dengan beza dua, pada 29 sama mata seterusnya menang.|รายการ 21 แต้ม เมื่อเสมอ 20 ต้องนำ 2 แต้ม เมื่อเสมอ 29 ผู้ได้แต้มถัดไปชนะ|21点制の大会用。20対20から2点差、29対29では次の1点で勝利。|21점제 대회용. 20점 동점부터 2점 차, 29점 동점에서 다음 득점이 승리합니다.|Til 21 point. Ved 20 lige kræves to points forskel. Ved 29 lige vinder næste point.
+15分制 · 3局2胜|15 points · Best of 3|15 poin · Menang 2 dari 3|15 mata · Menang 2 daripada 3|15 แต้ม · ชนะ 2 ใน 3|15点・2ゲーム先取|15점 · 3게임 2선승|15 point · Bedst af 3
+BWF 国际赛~新规|BWF international|Internasional BWF|Antarabangsa BWF|นานาชาติ BWF|BWF国際大会|BWF 국제 대회|BWF international
+世界羽联国际赛事自2027年1月4日起采用。每局15分，14平后须净胜2分，20平时先得第21分者胜。|BWF international events from 4 Jan 2027. Play to 15. Win by two at 14-all. Next point wins at 20-all.|BWF internasional mulai 4 Jan 2027. Target 15. Saat 14 sama unggul dua, saat 20 sama poin berikutnya menang.|BWF antarabangsa mulai 4 Jan 2027. Sasaran 15. Pada 14 sama beza dua, pada 20 sama mata seterusnya menang.|BWF นานาชาติตั้งแต่ 4 ม.ค. 2027 เกมละ 15 แต้ม เสมอ 14 ต้องนำ 2 เสมอ 20 แต้มถัดไปชนะ|2027年1月4日からBWF国際大会で採用。15点制。14対14から2点差、20対20では次の1点で勝利。|2027년 1월 4일부터 BWF 국제 대회에 적용. 15점제. 14점 동점부터 2점 차, 20점 동점에서 다음 득점이 승리합니다.|BWF internationalt fra 4. januar 2027. Til 15. Ved 14 lige kræves to points forskel. Ved 20 lige vinder næste point.
+单局决胜 · 1局 · 21分定胜负|One game to 21|Satu gim 21 poin|Satu set 21 mata|เกมเดียว 21 แต้ม|21点1ゲーム|21점 단판|Ét sæt til 21
+业余速战常用：一局21分，20平净胜2分、29平抢30。|Quick game. Win by two from 20-all, cap 30.|Gim cepat. Selisih dua dari 20 sama, batas 30.|Set pantas. Beza dua dari 20 sama, had 30.|เกมเร็ว เสมอ 20 นำ 2 แต้ม สูงสุด 30|短時間向け。20対20から2点差、上限30点。|빠른 경기. 20점 동점부터 2점 차, 상한 30점.|Hurtigt sæt. Vind med to fra 20 lige, maks. 30.
+短局练习 · 5局3胜 · 每局11分|11 points · Best of 5|11 poin · Menang 3 dari 5|11 mata · Menang 3 daripada 5|11 แต้ม · ชนะ 3 ใน 5|11点・3ゲーム先取|11점 · 5게임 3선승|11 point · Bedst af 5
+11分短局制（BWF 曾于2018/2021年两次试行），节奏快，适合训练赛与体能分配练习。|Short games for pace and stamina training.|Gim pendek untuk tempo dan stamina.|Set pendek untuk latihan rentak dan stamina.|เกมสั้นฝึกจังหวะและความอึด|テンポと持久力を鍛える短いゲーム。|속도와 체력 훈련용 짧은 게임.|Korte sæt til tempo og udholdenhed.
+自定义局制|Custom|Kustom|Tersuai|กำหนดเอง|カスタム|사용자 설정|Tilpasset
+局数|Games|Jumlah gim|Bilangan set|จำนวนเกม|ゲーム数|게임 수|Antal sæt
+每局分数|Points per game|Poin per gim|Mata setiap set|แต้มต่อเกม|各ゲームの点数|게임당 점수|Point pr. sæt
+开关|Option|Opsi|Pilihan|ตัวเลือก|設定|옵션|Valg
+平分后需净胜2分~平分净胜2~须净胜 2 分|Win by two|Selisih dua|Beza dua mata|ต้องนำ 2 แต้ม|2点差で勝利|2점 차 승리|Vind med to
+开始记录|Start|Mulai|Mula|เริ่มบันทึก|記録開始|기록 시작|Start
+自由设置局数（1-7）、每局分数（3-31）、是否平分后净胜2分。|1–7 games, 3–31 points, optional two-point lead.|1–7 gim, 3–31 poin, opsi selisih dua.|1–7 set, 3–31 mata, pilihan beza dua.|1–7 เกม 3–31 แต้ม เลือกนำ 2 แต้มได้|1～7ゲーム、3～31点、2点差の設定可。|1~7게임, 3~31점, 2점 차 선택 가능.|1–7 sæt, 3–31 point, valgfrit krav om to points forskel.
+记分牌|Scoreboard|Papan skor|Papan skor|กระดานคะแนน|スコアボード|점수판|Måltavle
+我方得分|Our point|Poin kita|Mata kita|เราได้แต้ม|自分の得点|우리 득점|Vores point
+对方得分|Their point|Poin lawan|Mata lawan|คู่แข่งได้แต้ม|相手の得点|상대 득점|Deres point
+我方~我|Us|Kita|Kita|เรา|自分|우리|Os
+对方|Opponent|Lawan|Lawan|คู่แข่ง|相手|상대|Modstander
+右发球区| · Right court| · Kanan| · Kanan| · ฝั่งขวา|・右サービスコート| · 오른쪽| · Højre felt
+左发球区| · Left court| · Kiri| · Kiri| · ฝั่งซ้าย|・左サービスコート| · 왼쪽| · Venstre felt
+发球|Serve|Servis|Servis|เสิร์ฟ|サーブ|서브|Serv
+当前局|Current game|Gim kini|Set semasa|เกมปัจจุบัน|現ゲーム|현재 게임|Aktuelt sæt
+总局分~局分|Games|Gim|Set|ผลเกม|ゲーム数|게임 스코어|Sæt
+总得失球|Total points|Total poin|Jumlah mata|แต้มรวม|総得失点|총 점수|Point i alt
+比赛结束|Match over|Laga selesai|Perlawanan tamat|จบแมตช์|試合終了|경기 종료|Kamp slut
+获胜~胜|Won|Menang|Menang|ชนะ|勝利|승리|Sejr
+负|Lost|Kalah|Kalah|แพ้|敗北|패배|Nederlag
+查看技术统计~查看最终技术统计|View stats|Lihat statistik|Lihat statistik|ดูสถิติ|統計を見る|통계 보기|Se statistik
+封顶|Max |Maks |Had |สูงสุด |上限|상한 |Maks. 
+平|–|–|–|–|対|대|–
+，比分到 |. At |. Pada |. Pada | เมื่อ |。|. |. Ved 
+平时先得 | all, first to | sama, pertama ke | sama, pertama ke | เท่ากัน ถึง |対同点で|점 동점이면 | lige vinder den første på 
+分者胜| wins| menang| menang| ชนะ|点先取|점 선취 승리| point
+技术间歇 · 60 秒|Interval · 60 s|Jeda · 60 dtk|Rehat · 60 s|พัก 60 วินาที|休憩・60秒|휴식 · 60초|Pause · 60 sek.
+决胜局半场，双方换场再战。~决胜局，开赛时请换场。|Deciding game. Change ends.|Gim penentu. Tukar sisi.|Set penentuan. Tukar gelanggang.|เกมตัดสิน สลับฝั่ง|最終ゲーム。コートを交代。|결정 게임. 코트를 바꾸세요.|Afgørende sæt. Byt side.
+规则允许的比赛中场休息。|Mid-game interval.|Jeda tengah gim.|Rehat pertengahan set.|พักกลางเกม|ゲーム中の休憩。|게임 중간 휴식.|Pause midt i sættet.
+（可直接跳过）|(Optional)|(Opsional)|(Pilihan)|(ข้ามได้)|（省略可）|(건너뛰기 가능)|(Valgfrit)
+开始计时|Start timer|Mulai timer|Mula pemasa|จับเวลา|計測開始|타이머 시작|Start ur
+跳过|Skip|Lewati|Langkau|ข้าม|スキップ|건너뛰기|Spring over
+暂停|Pause|Jeda|Jeda|หยุดชั่วคราว|一時停止|일시 정지|Pause
+继续|Resume|Lanjut|Sambung|ต่อ|再開|계속|Fortsæt
+即将开始 · 局间休息 120 秒| · Break 120 s| · Jeda 120 dtk| · Rehat 120 s| · พัก 120 วินาที|前・休憩120秒| 전 · 휴식 120초| · Pause 120 sek.
+上一局|Last game|Gim lalu|Set lepas|เกมก่อน|前ゲーム|이전 게임|Sidste sæt
+，本局由| · | · | · | · |・| · | · 
+先发球。|serves first.|servis pertama.|servis dahulu.|เสิร์ฟก่อน|が先にサーブ。|먼저 서브.|server først.
+上一球|Last rally|Reli lalu|Rali lalu|แรลลีก่อน|直前のラリー|직전 랠리|Sidste duel
+第一球，点击上方大按钮开始记录|Tap the side that won the rally.|Ketuk pihak pemenang reli.|Tekan pihak yang menang rali.|แตะฝ่ายที่ชนะลูกนี้|得点した側をタップ。|득점한 쪽을 누르세요.|Tryk på den side der vandt duellen.
+撤销上一球|Undo point|Batalkan poin|Batal mata|ยกเลิกแต้มล่าสุด|直前を取消|득점 취소|Fortryd point
+已撤销上一球|Point undone|Poin dibatalkan|Mata dibatalkan|ยกเลิกแต้มแล้ว|取消済み|득점 취소됨|Point fortrudt
+结束比赛|End match|Akhiri laga|Tamatkan|จบแมตช์|試合を終了|경기 종료|Afslut kamp
+返回列表|Back to list|Ke daftar|Ke senarai|กลับรายการ|一覧へ|목록으로|Til listen
+提前结束比赛？|End early?|Akhiri sekarang?|Tamat awal?|จบก่อนกำหนดไหม|途中で終了しますか？|조기 종료할까요?|Afslut før tid?
+当前尚未打满（局分|Games so far (|Gim saat ini (|Set semasa (|ผลเกม (|現在のゲーム数（|현재 게임 (|Sæt nu (
+）。结束后将按已完成的局判定胜负，且不能再继续记分。|). Only completed games count. Scoring cannot resume.|). Hanya gim selesai dihitung. Tidak dapat dilanjutkan.|). Hanya set lengkap dikira. Tidak boleh disambung.|) นับเฉพาะเกมที่จบแล้ว บันทึกต่อไม่ได้|）。完了したゲームのみで決まり、再開できません。|). 완료한 게임만 계산하며 재개할 수 없습니다.|). Kun afsluttede sæt tæller. Du kan ikke fortsætte.
+确认结束|End now|Akhiri|Tamat|ยืนยันจบ|終了する|종료 확인|Afslut
+删除这场比赛？|Delete match?|Hapus laga?|Padam perlawanan?|ลบแมตช์ไหม|試合を削除しますか？|경기를 삭제할까요?|Slet kamp?
+》的 |》 · |》 · |》 · |》 · |》の|》 · |》 · 
+球记录将被永久删除，且无法恢复。|rallies will be permanently deleted.|reli akan dihapus permanen.|rali akan dipadam kekal.|แรลลีจะถูกลบถาวร|ラリーを完全に削除します。|랠리가 영구 삭제됩니다.|dueller slettes permanent.
+确认删除|Delete forever|Hapus permanen|Padam kekal|ลบถาวร|完全に削除|영구 삭제|Slet permanent
+已删除|Deleted|Dihapus|Dipadam|ลบแล้ว|削除済み|삭제됨|Slettet
+位置|Position|Posisi|Kedudukan|ตำแหน่ง|位置|위치|Position
+手段|Shot|Pukulan|Pukulan|ลูกตี|ショット|샷|Slag
+结果|Outcome|Hasil|Hasil|ผล|結果|결과|Udfald
+得分~总得球|Points won|Poin diraih|Mata diraih|แต้มได้|得点|득점|Vundne point
+总失球|Points lost|Poin hilang|Mata hilang|แต้มเสีย|失点|실점|Tabte point
+上一步|Back|Kembali|Kembali|ย้อนกลับ|戻る|이전|Tilbage
+关闭|Close|Tutup|Tutup|ปิด|閉じる|닫기|Luk
+这一拍在哪打的、落在哪？|Where was it hit and where did it land?|Dari mana dan jatuh di mana?|Dari mana dan jatuh di mana?|ตีจากไหนและตกที่ไหน|どこから打ち、どこに落ちましたか？|어디서 쳐서 어디에 떨어졌나요?|Hvor blev bolden slået og hvor landede den?
+网在上、后场在下，均从记录席视角看|Net at top, rear court below. Scorer’s view.|Net di atas, belakang di bawah. Dari meja pencatat.|Jaring di atas, belakang di bawah. Pandangan pencatat.|มองจากโต๊ะบันทึก ตาข่ายอยู่ด้านบน ท้ายคอร์ตอยู่ด้านล่าง|記録席から見て上がネット、下が後方。|기록석 기준 위는 네트, 아래는 후위입니다.|Net øverst, bagbane nederst. Set fra bordet.
+击球位置|Hit from|Asal pukulan|Asal pukulan|จุดตี|打点|타구 위치|Slagsted
+在哪里打的最后一拍| · Last shot| · Pukulan terakhir| · Pukulan akhir| · จุดตีสุดท้าย|の最終打点| · 마지막 샷| · Sidste slag
+落点|Landing|Titik jatuh|Titik jatuh|จุดตก|落下点|낙하지점|Landing
+球落在|On court of |Lapangan |Gelanggang |ฝั่ง |相手側：|코트 |På banen hos 
+场地哪个区域| · Zone| · Zona| · Zon| · โซน|のエリア| · 구역| · Zone
+无落点 · 球未过网/违例|No landing · Net / fault|Tidak jatuh · Net / pelanggaran|Tiada · Jaring / kesalahan|ไม่มีจุดตก · ติดเน็ต / ฟาวล์|落下点なし・ネット／反則|낙하지점 없음 · 네트 / 반칙|Ingen landing · Net / fejl
+跳过位置，直接选手段|Skip to shot|Langsung ke pukulan|Terus ke pukulan|ข้ามไปเลือกลูกตี|位置を省略|샷 선택으로|Gå til slag
+好，进入第 2 步…|Next step…|Berikutnya…|Seterusnya…|ขั้นต่อไป…|次へ…|다음 단계…|Næste trin…
+先点击球位置，再点落点|Select hit, then landing|Pilih asal lalu titik jatuh|Pilih asal kemudian titik jatuh|เลือกจุดตีแล้วเลือกจุดตก|打点、落下点の順に選択|타구 위치 후 낙하지점 선택|Vælg slagsted og så landing
+用了什么手段？|Which shot?|Pukulan apa?|Pukulan apa?|ใช้ลูกอะไร|どのショット？|어떤 샷인가요?|Hvilket slag?
+完成这一拍的技术 · 已选：| · Shot path: | · Jalur: | · Laluan: | · วิถี: |・軌道：| · 경로: | · Bane: 
+打向|→|→|→|→|→|→|→
+无落点~无~未过网|None|Tidak ada|Tiada|ไม่มี|なし|없음|Ingen
+起点未记|Unknown origin|Asal tak dicatat|Asal tidak dicatat|ไม่ระบุจุดตี|打点未記録|위치 미기록|Ukendt start
+是怎么丢的这一球？| · Why was the rally lost?| · Mengapa kalah reli?| · Mengapa kalah rali?| · เสียแต้มอย่างไร|の失点理由は？| · 실점 원인은?| · Hvorfor blev duellen tabt?
+。判断标准：若最后一拍的压迫直接导致失误，选“受迫”。| · Choose forced if pressure caused the error.| · Pilih terpaksa bila akibat tekanan.| · Pilih terpaksa jika akibat tekanan.| · เลือกถูกบีบหากพลาดเพราะแรงกดดัน|・圧力でミスした場合は「強制」を選択。| · 압박 때문에 실수했다면 강제 실책을 선택하세요.| · Vælg fremtvunget ved fejl under pres.
+网|Net|Net|Jaring|เน็ต|ネット|네트|Net
+左前|Front L|Depan kiri|Depan kiri|หน้าซ้าย|左前|좌전|For V
+中前|Front C|Depan tengah|Depan tengah|หน้ากลาง|中央前|중전|For M
+右前|Front R|Depan kanan|Depan kanan|หน้าขวา|右前|우전|For H
+左中|Mid L|Tengah kiri|Tengah kiri|กลางซ้าย|左中|좌중|Midt V
+中央|Centre|Pusat|Pusat|กลาง|中央|중앙|Centrum
+右中|Mid R|Tengah kanan|Tengah kanan|กลางขวา|右中|우중|Midt H
+左后|Rear L|Belakang kiri|Belakang kiri|หลังซ้าย|左後|좌후|Bag V
+中后|Rear C|Belakang tengah|Belakang tengah|หลังกลาง|中央後|중후|Bag M
+右后|Rear R|Belakang kanan|Belakang kanan|หลังขวา|右後|우후|Bag H
+前场~网前技术|Forecourt|Depan|Depan|หน้าคอร์ต|前衛|전위|Forbane
+中场~中场技术|Midcourt|Tengah|Tengah|กลางคอร์ต|中盤|중위|Midtbane
+后场~后场技术|Rear court|Belakang|Belakang|ท้ายคอร์ต|後衛|후위|Bagbane
+左|Left|Kiri|Kiri|ซ้าย|左|왼쪽|Venstre
+中|Middle|Tengah|Tengah|กลาง|中央|가운데|Midt
+右|Right|Kanan|Kanan|ขวา|右|오른쪽|Højre
+重杀|Power smash|Smes keras|Smesy kuat|ตบหนัก|強打スマッシュ|강스매시|Hårdt smash
+全力跳杀·大力扣杀|Full power / jump|Tenaga penuh / lompat|Kuasa penuh / lompat|เต็มแรง / กระโดดตบ|全力・ジャンプ|전력 / 점프|Fuld kraft / hop
+点杀|Stick smash|Smes pendek|Smesy pendek|ตบข้อมือ|ハーフスマッシュ|손목 스매시|Stiksmash
+突击快杀·不跳|Quick, no jump|Cepat tanpa lompat|Pantas tanpa lompat|เร็ว ไม่กระโดด|跳ばずに速攻|점프 없이 빠르게|Hurtigt uden hop
+劈杀|Slice smash|Smes iris|Smesy hiris|ตบเฉือน|カットスマッシュ|슬라이스 스매시|Skåret smash
+切削斜线杀|Cross-court slice|Iris menyilang|Hiris silang|เฉือนทแยง|クロスに切る|대각선으로 깎기|Skåret kryds
+劈吊|Slice drop|Drop iris|Jatuh hiris|หยอดเฉือน|カット|슬라이스 드롭|Skåret drop
+正手轻吊|Soft forehand|Forehand lembut|Pukulan depan lembut|โฟร์แฮนด์เบา|フォアで軽く|부드러운 포핸드|Blød forhånd
+滑板吊|Reverse drop|Drop tipuan|Jatuh tipu|หยอดหลอก|リバースカット|리버스 드롭|Omvendt drop
+头顶抹吊·假动作吊球|Overhead deception|Tipuan atas kepala|Tipu atas kepala|หลอกเหนือศีรษะ|頭上でフェイント|오버헤드 페인트|Finte over hovedet
+高远/平高球|Clear|Lob|Lob|เคลียร์|クリア|클리어|Clear
+压底线两角|Deep corners|Sudut belakang|Sudut belakang|มุมหลัง|奥の両隅へ|후방 양쪽 코너|Baghjørner
+平抽快挡|Drive|Drive|Pukulan deras|ไดรฟ์|ドライブ|드라이브|Drive
+中场平抽对拉|Flat exchanges|Reli datar|Rali mendatar|โต้ลูกแบน|水平の打ち合い|수평 공방|Flade dueller
+拦截抽压|Interception|Intersepsi|Pintasan|ดักตี|インターセプト|차단 공격|Afskæring
+半场拦截快压|Early midcourt attack|Serang cepat di tengah|Serangan pantas di tengah|ดักกดกลางคอร์ต|中盤で速攻|중위 속공|Hurtigt angreb fra midten
+接杀反制|Smash return|Balas smes|Balas smesy|รับตบ|スマッシュレシーブ|스매시 리턴|Smashretur
+接杀挡网/抽挑|Block, drive or lift|Blok, drive atau lob|Hadang, deras atau lob|บล็อก ไดรฟ์ หรืองัด|ブロック・ドライブ・ロブ|블록, 드라이브, 리프트|Blok, drive eller løft
+抽压追身|Body drive|Drive ke badan|Pukulan ke badan|ตีอัดตัว|ボディ狙い|몸쪽 공격|Kropsdrive
+追身快抽压制|Fast to the body|Cepat ke tubuh|Pantas ke badan|เร็วเข้าตัว|体へ速球|몸쪽 빠른 공|Hurtigt mod kroppen
+扑球|Net kill|Sambar net|Sambar jaring|ตบหน้าเน็ต|プッシュ|네트 킬|Netdrab
+网前抢点扑压|Attack a high net shot|Sambar bola tinggi|Sambar bulu tinggi|ชิงตบลูกสูง|浮いた球を叩く|뜬 공 공격|Angrib høj bold
+搓球|Spinning net|Net putar|Jaring putar|ปั่นหน้าเน็ต|ヘアピン|헤어핀|Spinnet netdrop
+展搓/收搓小球|Inward or outward spin|Putar ke dalam/luar|Putar dalam/luar|ปั่นเข้า/ออก|内外に回転|안팎 회전|Indad eller udad
+勾对角|Cross net|Net silang|Jaring silang|หยอดไขว้|クロスネット|크로스 헤어핀|Krydsnet
+网前勾球|Angle across net|Silang dekat net|Silang dekat jaring|ปาดหน้าเน็ต|ネット際の対角線|네트 앞 대각선|Skråt ved nettet
+网前技术 · 过渡|Net transitions|Transisi net|Peralihan jaring|เปลี่ยนเกมหน้าเน็ต|ネット前のつなぎ|네트 연결|Overgang ved net
+推球|Push|Dorong|Tolak|ผลัก|プッシュショット|푸시|Skub
+推底线/推追身|Deep or at body|Belakang atau badan|Belakang atau badan|ท้ายคอร์ตหรืออัดตัว|奥・体へ|후방 또는 몸쪽|Dybt eller mod krop
+放网|Net shot|Net tipis|Main jaring|วางหน้าเน็ต|ネットショット|네트 샷|Netdrop
+回放小球|Soft net return|Balasan lembut|Balasan lembut|คืนเบาหน้าเน็ต|ネット際に返す|짧게 되받기|Blød retur
+挑球|Lift|Angkat|Angkat|งัด|ロブ|리프트|Løft
+被动挑高过渡|Defensive lift|Lob bertahan|Lob bertahan|งัดสูงตั้งรับ|守備のロブ|수비 리프트|Defensivt løft
+其他|Other|Lainnya|Lain-lain|อื่น ๆ|その他|기타|Andet
+发球得分|Service point|Poin servis|Mata servis|แต้มจากเสิร์ฟ|サービス得点|서브 득점|Servepoint
+发球直接置死/对方接发失误|Ace or return error|As atau gagal menerima|As atau gagal menerima|เอซหรือรับพลาด|エース・レシーブミス|에이스 또는 리턴 실수|Es eller returfejl
+被动/意外回球|Reflex return|Refleks|Refleks|รับฉุกเฉิน|とっさの返球|반사 리턴|Refleksretur
+挡防碰拍等非常规回击|Unusual block or deflection|Pantulan tak biasa|Pantulan luar biasa|บล็อกหรือแฉลบ|変則的な返球|불규칙한 반사|Uventet afretning
+未归类手段~旧版未细分|Unclassified|Tak terklasifikasi|Tiada kategori|ไม่จัดหมวด|未分類|미분류|Ukategoriseret
+直接得分 · 对方未能回击~直接得分~直接~我方直接得分|Winner|Pukulan menang|Pukulan menang|ลูกชนะ|決定打|위너|Vinderslag
+对方直接得分 · 我方未能回击~被对方直接杀死~被直接杀死~被杀|Opponent winner|Pukulan menang lawan|Pukulan menang lawan|คู่แข่งตีชนะ|相手の決定打|상대 위너|Modstanders vinderslag
+球落场内，对方没碰到/没接住~球落我方场内，没接到/没接住|Landed in, no return|Masuk tanpa balasan|Masuk tanpa balasan|ลูกลงใน รับไม่ได้|イン、返球できず|인, 리턴 실패|Inde uden retur
+直接穿透·杀死|Clean winner|Menang langsung|Menang terus|ตีทะลุ|強打で決定|강타 성공|Rent vinderslag
+球速力量压制，来不及反应|Too fast to react|Terlalu cepat|Terlalu pantas|เร็วเกินรับ|速すぎて反応できず|반응할 수 없는 속도|For hurtigt til reaktion
+调动空档·没移动到|Open space|Ruang kosong|Ruang kosong|ช่องว่าง|空いた場所|빈 공간|Åbent felt
+连续拉开，回位不及|Out of position|Terlambat kembali|Lambat kembali|กลับไม่ทัน|戻りが遅れた|복귀 지연|Ude af position
+落点刁钻|Placement|Penempatan|Penempatan|ลงจุดยาก|好コース|정교한 코스|Placering
+压角落/贴线，够不到或放弃|Corner or line|Sudut atau garis|Sudut atau garisan|มุมหรือชิดเส้น|隅・ライン際|구석 또는 라인|Hjørne eller linje
+误判不接|Misjudged|Salah menilai|Salah anggar|คาดผิด|見送りミス|판단 착오|Fejlbedømt
+界内被误判出界，直接放弃|Left an in shot|Dikira keluar|Disangka keluar|คิดว่าออก|アウトと誤認|아웃으로 착각|Troede bolden var ude
+对方受迫失误 · 被压迫失手~对方受迫送分~对方受迫失误送分~对方受迫送|Their forced error|Lawan terpaksa salah|Kesilapan terpaksa lawan|คู่แข่งถูกบีบพลาด|相手の強制ミス|상대 강제 실책|Deres fremtvungne fejl
+我方受迫失误 · 被压迫失手~我方受迫失误送分~我受迫失误~被迫失|Our forced error|Kita terpaksa salah|Kesilapan terpaksa kita|เราถูกบีบพลาด|自分の強制ミス|우리 강제 실책|Vores fremtvungne fejl
+在最后一拍压迫下来不及充分引拍~被对方压迫下来不及充分引拍|Rushed under pressure|Terburu karena tekanan|Tergesa akibat tekanan|รีบเพราะถูกบีบ|圧力で準備不足|압박으로 준비 부족|Forhastet under pres
+受迫下网|Forced · net|Terpaksa · net|Terpaksa · jaring|ถูกบีบติดเน็ต|強制・ネット|강제 · 네트|Presset i net
+接杀/接压时回球挂网|Blocked into net|Blok kena net|Hadangan kena jaring|รับติดเน็ต|守備でネット|수비 중 네트|Blokeret i net
+受迫出界|Forced · out|Terpaksa · keluar|Terpaksa · keluar|ถูกบีบออก|強制・アウト|강제 · 아웃|Presset ud
+仓促回球出底线/边线|Rushed long or wide|Terburu hingga keluar|Tergesa hingga keluar|รีบตีออก|慌ててアウト|급한 리턴 아웃|Forhastet udslag
+对方主动失误 · 白送的分~对方主动失误送分~对方主动失误白送~对方白送|Their unforced error|Kesalahan sendiri lawan|Kesilapan sendiri lawan|คู่แข่งพลาดเอง|相手の自滅|상대 범실|Deres upressede fejl
+我方主动失误 · 白送的分手~我方主动失误送分~我方主动失误白送~我方白送|Our unforced error|Kesalahan sendiri kita|Kesilapan sendiri kita|เราพลาดเอง|自分の自滅|우리 범실|Vores upressede fejl
+无明显压迫，自己失手|No clear pressure|Tanpa tekanan|Tanpa tekanan|ไม่ถูกบีบ|圧力なし|압박 없음|Uden pres
+非受迫下网|Unforced · net|Sendiri · net|Sendiri · jaring|ติดเน็ตเอง|自滅・ネット|범실 · 네트|Upres. i net
+回球挂网/未过网|Failed to clear net|Tidak melewati net|Tidak melepasi jaring|ตีไม่ข้าม|ネットを越えず|네트를 넘지 못함|Ikke over nettet
+非受迫出界|Unforced · out|Sendiri · keluar|Sendiri · keluar|ตีออกเอง|自滅・アウト|범실 · 아웃|Upres. ud
+回球出底线/出边线|Long or wide|Lewat garis|Lepas garisan|ออกหลังหรือข้าง|ライン外|라인 밖|Lang eller bred
+违例|Fault|Pelanggaran|Kesalahan|ฟาวล์|反則|반칙|Fejl
+触网·过网击球·连击·发球违例|Net touch, reach, double hit, service fault|Sentuh net, melewati net, ganda, salah servis|Sentuh jaring, lintas jaring, pukulan berganda, salah servis|โดนเน็ต ล้ำ ตีซ้ำ เสิร์ฟผิด|ネットタッチ・オーバーネット・二度打ち・サービス違反|네트 터치, 오버넷, 두 번 치기, 서브 반칙|Netberøring, over nettet, dobbeltslag, servefejl
+运气球~我方运气球~运气~运|Luck|Hoki|Tuah|โชค|ラッキー|행운|Held
+对方运气球~对方运气~对方运|Their luck|Hoki lawan|Tuah lawan|โชคคู่แข่ง|相手の幸運|상대 행운|Deres held
+滚网/弹网变线落入界内~弹网变线落我方界内~过网变线落入界内|Deflected in off net|Pantul net masuk|Pantul jaring masuk|แฉลบเน็ตลงใน|ネットに当たりイン|네트 맞고 인|Netruller inde
+滚网/弹网|Net cord|Bibir net|Pita jaring|ลูกเช็ดเน็ต|ネットイン|네트 인|Netruller
+实时简况|Live summary|Ringkasan langsung|Ringkasan langsung|สรุปสด|速報|실시간 요약|Liveoversigt
+我方最长连续|Best streak|Rentetan terbaik|Rentetan terbaik|ได้ต่อเนื่องสูงสุด|最長連続得点|최장 연속 득점|Bedste stime
+我方得分构成~我方得分原因|Points won by cause|Asal poin kita|Asal mata kita|ที่มาแต้มเรา|得点の内訳|득점 원인|Sådan vandt vi point
+我方丢球原因~主要丢球原因~对方得分构成（我方丢分）|Points lost by cause|Penyebab kehilangan poin|Punca kehilangan mata|สาเหตุเสียแต้ม|失点の内訳|실점 원인|Sådan tabte vi point
+迫送|Forced|Terpaksa|Terpaksa|ถูกบีบ|強制|강제|Presset
+白送|Unforced|Sendiri|Sendiri|พลาดเอง|自滅|범실|Upresset
+我方得分手段详情~我方得分手段|Our scoring shots|Pukulan pencetak poin kita|Pukulan mata kita|ลูกทำแต้มของเรา|得点ショット|우리 득점 샷|Vores pointgivende slag
+还没有得分记录|No points won yet|Belum meraih poin|Belum meraih mata|ยังไม่ได้แต้ม|まだ得点なし|아직 득점 없음|Ingen vundne point
+还没丢过球|No points lost yet|Belum kehilangan poin|Belum kehilangan mata|ยังไม่เสียแต้ม|まだ失点なし|아직 실점 없음|Ingen tabte point
+我方进攻落点热区|Our landing map|Peta titik jatuh kita|Peta jatuhan kita|แผนที่จุดตกของเรา|得点落下マップ|공격 낙하지도|Vores landingskort
+最热|Most frequent|Terbanyak|Paling kerap|บ่อยสุด|最多|최다|Hyppigst
+得失分结构|Breakdown|Rincian|Pecahan|แยกแต้ม|得失点|득실점|Fordeling
+手段与结果|Shots|Pukulan|Pukulan|ลูกตี|技術と結果|샷과 결과|Slag
+位置热区|Heat maps|Peta panas|Peta haba|แผนที่|ヒートマップ|히트맵|Varmekort
+走势·关键分|Momentum|Momentum|Momentum|แนวโน้ม|試合の流れ|경기 흐름|Udvikling
+逐球明细|Rally log|Daftar reli|Senarai rali|รายลูก|ラリー一覧|랠리 기록|Dueller
+还没有记录任何一球。~暂无数据~暂无记录~暂无|No data yet|Belum ada data|Belum ada data|ยังไม่มีข้อมูล|データなし|데이터 없음|Ingen data endnu
+每球得分制|Rally scoring|Skor tiap reli|Mata setiap rali|ทุกลูกมีแต้ม|ラリーポイント制|랠리 포인트|Point pr. duel
+从哪来|Won|Diraih|Diraih|ได้|得点|득점|Vundet
+我方失|Opponent|Lawan|Lawan|คู่แข่ง|相手|상대|Modstander
+每 10 球约|Per 10 points:|Per 10 poin:|Setiap 10 mata:|ทุก 10 แต้ม:|10点あたり|10점당|Pr. 10 point:
+球主动置死、|winners, |pukulan menang, |pukulan menang, |ลูกชนะ |本の決定打、|위너, |vinderslag, 
+球来自对方失误。|opponent errors. |kesalahan lawan. |kesilapan lawan. |คู่แข่งพลาด |本の相手ミス。|상대 실수. |modstanderfejl. 
+主动得分占比高说明杀伤力强；“白送”占比高则是对方失误多，维持压迫即可。|Winners show attacking strength. Keep up pressure if they make mistakes.|Banyak pukulan menang berarti serangan kuat. Terus tekan jika lawan sering salah.|Banyak pukulan menang tanda serangan kuat. Kekalkan tekanan jika lawan kerap silap.|ลูกชนะมากแสดงว่าเกมรุกดี กดดันต่อเมื่อคู่แข่งพลาดบ่อย|決定打が多いと攻撃力が高く、相手のミスが多いなら圧力を維持。|위너가 많으면 공격력이 강합니다. 상대 실수가 많으면 압박을 유지하세요.|Mange vinderslag viser styrke. Hold presset ved mange modstanderfejl.
+失分大头是自己失误（含受迫）：先减下网出界，再谈进攻加码。|Reduce net and out errors before attacking harder.|Kurangi net dan keluar sebelum menyerang lebih keras.|Kurangkan pukulan ke jaring dan keluar sebelum menyerang.|ลดลูกติดเน็ตและออกก่อนเพิ่มเกมรุก|攻撃を強める前にネットとアウトを減らそう。|공격 전에 네트와 아웃 실수를 줄이세요.|Reducér net- og udfejl før hårdere angreb.
+失分多为对方直接得分：防守与限制对方进攻是主要课题。|Focus on defence against winners.|Perkuat pertahanan dari serangan lawan.|Kuatkan pertahanan terhadap serangan lawan.|เน้นรับเพื่อลดลูกชนะของคู่แข่ง|相手の決定打を防ぐ守備を強化。|상대 위너를 막는 수비에 집중하세요.|Styrk forsvaret mod vinderslag.
+结果细分 · 每一球怎么丢的|Rally outcomes|Hasil reli|Hasil rali|ผลแรลลี|結果の詳細|랠리 결과|Duellernes udfald
+第 ③ 层记录 · 共 10 类专业归因|Step 3 · 10 causes|Tahap 3 · 10 sebab|Langkah 3 · 10 punca|ขั้น 3 · 10 สาเหตุ|手順3・10分類|3단계 · 10가지 원인|Trin 3 · 10 årsager
+判断口径：最后一拍的压迫直接导致对方失手记“受迫”；对方没碰到球（球速穿透·调动空档·落点刁钻·误判不接）记“直接得分”。|Pressure causes forced errors. Untouched shots in court are winners.|Tekanan memaksa kesalahan. Bola masuk tak tersentuh adalah pukulan menang.|Tekanan memaksa kesilapan. Bulu masuk tanpa disentuh ialah pukulan menang.|พลาดเพราะกดดันคือถูกบีบ ลูกลงโดยไม่โดนคือแต้มชนะ|圧力によるミスは強制、触れずに入れば決定打。|압박에 의한 실수는 강제 실책, 못 건드린 인은 위너입니다.|Pres giver fremtvungne fejl. Urørte bolde inde er vinderslag.
+四象限账本~得与失的镜像对照~镜像对照|Side comparison|Perbandingan|Perbandingan|เทียบสองฝ่าย|両者比較|양측 비교|Sammenligning
+发球与接发|Serve and return|Servis dan penerimaan|Servis dan penerimaan|เสิร์ฟและรับ|サービスとレシーブ|서브와 리턴|Serv og retur
+羽毛球每球得分制：得分方获得发球权|Rally winner serves next|Pemenang reli melakukan servis|Pemenang rali membuat servis|ฝ่ายชนะแรลลีเสิร์ฟต่อ|得点側が次のサーブ|득점한 쪽이 다음 서브|Vinderen server næste gang
+我方发球轮得分率|Serve win rate|Rasio menang servis|Kadar menang servis|อัตราชนะเมื่อเสิร์ฟ|サービス得点率|서브 득점률|Vundet på serv
+对方发球被我抢分率|Return win rate|Rasio menang menerima|Kadar menang menerima|อัตราชนะเมื่อรับ|レシーブ得点率|리턴 득점률|Vundet på retur
+最长连续得分|Longest streak|Rentetan terpanjang|Rentetan terpanjang|แต้มต่อเนื่องสูงสุด|最長連続得点|최장 연속 득점|Længste stime
+占我方得分~占对方得分|Share|Porsi|Bahagian|สัดส่วน|割合|비중|Andel
+手段 × 结果交叉 · 第 ②③ 层|Shot × outcome|Pukulan × hasil|Pukulan × hasil|ลูกตี × ผล|ショット×結果|샷 × 결과|Slag × udfald
+头号得分点|Top shot|Andalan|Pukulan utama|ลูกเด่น|最多得点|주 득점원|Bedste slag
+对方得分手段 · 我方怎么被拿分的~本局对方主要武器|Opponent’s scoring shots|Pukulan andalan lawan|Pukulan utama lawan|ลูกทำแต้มคู่แข่ง|相手の得点ショット|상대 득점 샷|Modstanders vinderslag
+防守弱项分析 · 第 ②③ 层镜像|Defensive weaknesses|Kelemahan bertahan|Kelemahan bertahan|จุดอ่อนเกมรับ|守備の弱点|수비 약점|Svagheder i forsvaret
+这场比赛还没有位置记录。~暂无该维度的位置记录|No positions logged.|Belum ada posisi.|Tiada kedudukan.|ยังไม่มีตำแหน่ง|位置記録なし。|위치 기록 없음.|Ingen positioner.
+记录时在第 ① 步选好“击球位置＋落点”，这里就会生成进攻起板、落点和防守弱区四张热区图。|Select both zones in step 1 to generate four maps.|Pilih kedua zona di tahap 1 untuk empat peta.|Pilih kedua-dua zon pada langkah 1 untuk empat peta.|เลือกสองโซนในขั้น 1 เพื่อสร้าง 4 แผนที่|手順1で打点と落下点を選ぶと4枚のマップを表示。|1단계에서 두 위치를 선택하면 지도 4개가 생성됩니다.|Vælg begge zoner i trin 1 for fire kort.
+进攻地理 · 我方|Our attack|Serangan kita|Serangan kita|เกมรุกเรา|自分の攻撃|우리 공격|Vores angreb
+第 ① 层位置 · 颜色越深越集中~红色越深 = 被打穿越狠|Darker = more frequent|Gelap = lebih sering|Gelap = lebih kerap|เข้ม = บ่อย|濃いほど多い|진할수록 많음|Mørkere = hyppigere
+击球位置 · 从哪里起板得分~进攻起板|Attack origin|Asal serangan|Asal serangan|จุดเริ่มโจมตี|攻撃の起点|공격 시작점|Angrebsstart
+进攻落点 · 打到对方哪里得分~进攻落点|Attack landing|Sasaran serangan|Sasaran serangan|จุดตกเกมรุก|攻撃の落下点|공격 낙하지점|Angrebsmål
+球有记录|logged|tercatat|direkod|ที่บันทึก|球を記録|개 기록|registreret
+防守地理 · 我方|Our defence|Pertahanan kita|Pertahanan kita|เกมรับเรา|自分の守備|우리 수비|Vores forsvar
+失分位置 · 对方把球打到我方哪里丢的分~失分位置|Where we lost points|Zona kehilangan poin|Zon kehilangan mata|จุดเสียแต้ม|失点位置|실점 위치|Hvor vi tabte point
+对方起板位置 · 从哪里打我的~对方起板|Opponent origin|Asal serangan lawan|Asal serangan lawan|จุดตีคู่แข่ง|相手の打点|상대 타구 위치|Modstanders slagsted
+热区速读|Map summary|Ringkasan peta|Ringkasan peta|สรุปแผนที่|マップ概要|지도 요약|Kortoversigt
+其余|Other|Lainnya|Lain|อื่น ๆ|残り|기타|Andre
+球未记位置（跳过或旧版数据）。|without position (skipped or legacy).|tanpa posisi (dilewati atau lama).|tanpa kedudukan (dilangkau atau lama).|ไม่ระบุตำแหน่ง (ข้ามหรือข้อมูลเก่า)|球は位置なし（省略・旧記録）。|위치 없음 (생략 또는 예전 기록).|uden position (sprunget over eller ældre data).
+分差走势|Score difference|Selisih skor|Beza skor|ผลต่างแต้ม|点差の推移|점수 차|Pointforskel
+平衡线|Level|Imbang|Seri|เสมอ|同点|동점|Lige
+我方领先|We lead|Kita unggul|Kita mendahului|เรานำ|自分リード|우리 리드|Vi fører
+对方领先|They lead|Lawan unggul|Lawan mendahului|คู่แข่งนำ|相手リード|상대 리드|De fører
+曲线越贴近 0 线上方说明场面越主动|Above zero means we lead|Di atas nol kita unggul|Atas sifar kita mendahului|เหนือศูนย์คือเรานำ|0より上は自分がリード|0 위는 우리 우세|Over nul fører vi
+关键分表现|Key points|Poin kunci|Mata penting|แต้มสำคัญ|勝負所|결정적 득점|Afgørende point
+任一方到达|Once either side reaches|Saat salah satu mencapai|Apabila satu pihak mencapai|เมื่อฝ่ายใดถึง|どちらかが|한쪽이|Når en side når
+分之后的球（如21分制即18分后）|points|poin|mata|แต้ม|点に到達後|점 도달 후|point
+关键段我方得球|Key points won|Poin kunci diraih|Mata penting diraih|แต้มสำคัญที่ได้|勝負所の得点|중요 득점|Vundne nøglepoint
+关键段我方失球|Key points lost|Poin kunci hilang|Mata penting hilang|แต้มสำคัญที่เสีย|勝負所の失点|중요 실점|Tabte nøglepoint
+关键段得分率|Key win rate|Rasio poin kunci|Kadar mata penting|อัตราชนะช่วงสำคัญ|勝負所の得点率|중요 득점률|Andel vundne
+本局尚未进入关键分阶段。|No key points yet.|Belum ada poin kunci.|Belum ada mata penting.|ยังไม่ถึงช่วงสำคัญ|まだ勝負所ではありません。|아직 결정 구간이 아닙니다.|Ingen nøglepoint endnu.
+关键分敢打敢出手，保持。|Stay bold on key points.|Tetap berani di poin kunci.|Terus berani pada mata penting.|เล่นกล้าต่อในแต้มสำคัญ|勝負所で積極性を維持。|중요할 때 과감하게 하세요.|Spil fortsat modigt.
+关键分偏保守：对手在决胜阶段得分效率更高，可尝试增加主动进攻与节奏变化。|Try more attacks and vary the pace on key points.|Tambah serangan dan ubah tempo di poin kunci.|Tambah serangan dan ubah rentak pada mata penting.|เพิ่มเกมรุกและเปลี่ยนจังหวะช่วงสำคัญ|勝負所で攻撃と緩急を増やそう。|중요할 때 공격과 속도 변화를 늘리세요.|Angrib mere og skift tempo ved nøglepoint.
+各局得失分构成|Breakdown by game|Rincian per gim|Pecahan setiap set|แยกตามเกม|ゲーム別内訳|게임별 분석|Fordeling pr. sæt
+比分|Score|Skor|Skor|คะแนน|スコア|점수|Stilling
+位置列为|Zones: |Zona: |Zon: |โซน: |位置：|위치: |Zoner: 
+球序|Rally #|Reli #|Rali #|ลูกที่|ラリー番号|랠리 번호|Duel nr.
+得分方|Scorer|Peraih poin|Peraih mata|ฝ่ายได้แต้ม|得点側|득점 측|Point til
+CSV 已导出（含表头，可直接用 Excel 打开）|CSV ready for Excel|CSV siap untuk Excel|CSV sedia untuk Excel|CSV พร้อมเปิดใน Excel|Excel用CSVを書き出しました|Excel용 CSV 저장됨|CSV klar til Excel
+JSON 已导出，可用于备份或在其他设备导入|JSON backup exported|Cadangan JSON diekspor|Sandaran JSON dieksport|ส่งออก JSON แล้ว|JSONバックアップ完了|JSON 백업 완료|JSON-kopi eksporteret
+导入完成：新增|Imported:|Diimpor:|Diimport:|นำเข้า:|追加：|추가:|Importeret:
+，更新| · Updated| · Diperbarui| · Dikemas kini| · อัปเดต|・更新| · 갱신| · Opdateret
+导入失败：请选择羽记录份导出的 JSON 文件|Import failed. Choose a Yuji JSON backup with new data.|Impor gagal. Pilih cadangan JSON Yuji berisi data baru.|Import gagal. Pilih sandaran JSON Yuji dengan data baharu.|นำเข้าไม่ได้ เลือก JSON ของ Yuji ที่มีข้อมูลใหม่|読み込み失敗。新しいデータのある羽記のJSONを選択。|가져오기 실패. 새 데이터가 있는 Yuji JSON을 선택하세요.|Import mislykkedes. Vælg en Yuji JSON-kopi med nye data.
+场| matches| laga| perlawanan| แมตช์|試合|경기| kampe
+球| rallies| reli| rali| แรลลี|球|랠리| dueller
+共|Total|Total|Jumlah|รวม|計|총|I alt
+局| games | gim | set | เกม |ゲーム|게임| sæt 
+分| pts| poin| mata| แต้ม|点|점| point
+第|Game |Gim |Set |เกม |第|제|Sæt 
+业余比赛大量得分集中在发接发前 3 拍。发球轮得分率过低，说明发球落点或第 3 拍衔接需加强；接发抢分若低于 30%，建议增加推压接发。|Improve serve placement and the third shot. Below 30% on returns, try a push.|Latih arah servis dan pukulan ketiga. Bila penerimaan di bawah 30%, coba dorong.|Latih arah servis dan pukulan ketiga. Jika penerimaan bawah 30%, cuba tolakan.|ฝึกจุดเสิร์ฟและลูกสาม หากรับได้แต้มต่ำกว่า 30% ลองผลักลูก|サービスの位置と3球目を練習。レシーブ得点率30%未満ならプッシュを試そう。|서브 코스와 3구를 연습하세요. 리턴 득점률 30% 미만이면 푸시를 시도하세요.|Træn serveplacering og tredje slag. Under 30% på retur, prøv et skub.
+“直接得分”高的才是真正的得分武器；“受迫送分”高的手段压迫性强；若某手段得分主要靠“白送”，它其实只是过渡球，别当杀招用。|Winners finish rallies. Forced errors indicate pressure. Unforced errors say less about the shot. |Pukulan menang mengakhiri reli. Kesalahan terpaksa menunjukkan tekanan, kesalahan sendiri tidak. |Pukulan menang menamatkan rali. Kesilapan terpaksa menunjukkan tekanan, kesilapan sendiri tidak. |ลูกชนะปิดแรลลี การบีบพลาดแสดงแรงกดดัน ต่างจากการพลาดเอง |決定打は決め手、強制ミスは圧力の目安。相手の自滅とは区別しよう。|위너는 결정력, 강제 실책은 압박을 나타냅니다. 상대 범실과 구분하세요. |Vinderslag afslutter dueller. Fremtvungne fejl viser pres, upressede fejl gør ikke. 
+重点盯“直接得分”占比最高的对方手段——那是我方防不住的球。|Defend against their most effective winners. |Waspadai pukulan terbaik lawan. |Awasi pukulan terbaik lawan. |ระวังลูกชนะหลักของคู่แข่ง |相手が最も得意とする決定打を警戒。|상대의 주 득점 샷을 경계하세요. |Pas på deres bedste vinderslag. 
+后场起板占近半：杀吊为主的进攻模式，注意保持下压连续性和体能分配。|Frequent rear attacks. Sustain pressure and save energy.|Sering menyerang dari belakang. Jaga tekanan dan stamina.|Serangan belakang kerap. Kekalkan tekanan dan tenaga.|บุกจากท้ายบ่อย รักษาแรงกดดันและกำลัง|後方からの攻撃が多め。圧力と体力を維持。|후방 공격이 많습니다. 압박과 체력을 유지하세요.|Mange bagbaneangreb. Bevar pres og energi.
+起板分布较散：网前抢点与后场下压结合，进攻面更宽，对方难以针对性防守。|Varied attacks make defence harder.|Variasi serangan menyulitkan pertahanan.|Serangan pelbagai menyukarkan pertahanan.|โจมตีหลากหลายทำให้รับยาก|多彩な攻撃は守りにくい。|다양한 공격은 막기 어렵습니다.|Varierede angreb er svære at forsvare.
+得分落点集中前场：搓勾扑的小球杀伤力大，继续压网。|Strong at the net. Keep pressing.|Kuat di net. Terus tekan.|Kuat di jaring. Terus tekan.|หน้าเน็ตดี กดดันต่อ|ネット際が強み。圧力を維持。|네트 강점을 살려 압박하세요.|Stærk ved nettet. Hold presset.
+落点分布两角开花：拉开能力好，继续通过大对角调动制造空档。|Use diagonals to create space.|Gunakan diagonal untuk membuka ruang.|Gunakan silang untuk membuka ruang.|ตีทแยงเพื่อเปิดช่อง|対角線で空間を作ろう。|대각선으로 공간을 만드세요.|Skab plads med krydsslag.
+失分集中在前场：网前被搓勾做死，压网意识与上网步法要加强。|Losing at the net. Practise moving forward.|Kalah di net. Latih langkah maju.|Kalah di jaring. Latih langkah ke depan.|เสียหน้าเน็ต ฝึกก้าวหน้า|ネットで失点。前への足運びを練習。|네트 실점이 많습니다. 전진 스텝을 연습하세요.|Tab ved nettet. Træn fremadrettet fodarbejde.
+底线区被打穿：被动挑球质量不足，防杀准备要提前，重心压低。|Vulnerable deep. Lift higher and prepare early.|Lemah di belakang. Angkat lebih tinggi dan bersiap awal.|Lemah di belakang. Angkat lebih tinggi dan bersedia awal.|ท้ายคอร์ตอ่อน งัดสูงขึ้นและเตรียมเร็ว|後方が弱点。高く上げ早く構えよう。|후방이 약합니다. 높게 올리고 미리 준비하세요.|Sårbar bagtil. Løft højere og vær klar tidligt.
+失分集中在中场两腰：平抽挡对抗中处于下风，抽挡技术与站位需练。|Midcourt losses. Practise drives and positioning.|Kalah di tengah. Latih drive dan posisi.|Kalah di tengah. Latih pukulan deras dan kedudukan.|เสียกลางคอร์ต ฝึกไดรฟ์และยืนตำแหน่ง|中盤で失点。ドライブと位置取りを練習。|중위 실점이 많습니다. 드라이브와 위치를 연습하세요.|Tab midt på banen. Træn drive og placering.
+这张图和“失分位置”对照看：对方习惯的起板点 → 到我方场地的杀伤落点，就是他的主攻套路。|Compare with lost points to see their attack patterns.|Bandingkan dengan poin hilang untuk melihat pola serangan.|Bandingkan dengan mata hilang untuk melihat corak serangan.|เทียบจุดเสียแต้มเพื่อดูรูปแบบการบุก|失点位置と比べて攻撃パターンを確認。|실점 위치와 비교해 공격 패턴을 보세요.|Sammenlign med tabte point for at se angrebsmønstre.
+热区反映的是最后一拍的击球＆落点，发接发前段过程不计入——若需要记录多拍链路，建议在技术备注里补充。|Maps show only the last shot. Add earlier shots to notes.|Peta hanya untuk pukulan akhir. Catat pukulan sebelumnya di catatan.|Peta hanya untuk pukulan akhir. Tulis pukulan awal dalam nota.|แผนที่แสดงลูกสุดท้ายเท่านั้น จดลูกก่อนหน้าในหมายเหตุ|マップは最後のショットのみ。途中の経過はメモに。|마지막 샷만 표시됩니다. 이전 샷은 메모에 적으세요.|Kort viser kun sidste slag. Skriv tidligere slag i noter.
+阅读方法：连续下坠 = 被打了一波进攻；缓慢爬升 = 多拍相持占优；剧烈来回 = 关键分拉锯。|Drops show lost runs, rises show gains, swings show close play.|Turun berarti kehilangan, naik meraih poin, zigzag berarti ketat.|Turun bererti kehilangan, naik meraih mata, turun naik bererti sengit.|ลงคือเสีย ขึ้นคือได้ สลับคือสูสี|下降は失点、上昇は得点、上下は接戦。|하락은 실점, 상승은 득점, 등락은 접전입니다.|Fald viser tab, stigninger gevinst og udsving tæt spil.
+，针对性调整站位与出球限制。|. Adjust positioning.|. Sesuaikan posisi.|. Laras kedudukan.| ปรับตำแหน่ง|。位置を調整。|. 위치를 조정하세요.|. Tilpas placeringen.
+我方胜|We won|Kita menang|Kita menang|เราชนะ|自分の勝利|우리 승리|Vi vandt
+对方胜|They won|Lawan menang|Lawan menang|คู่แข่งชนะ|相手の勝利|상대 승리|De vandt
+丢在哪|Lost|Hilang|Hilang|เสีย|失点|실점|Tabt
+DEUCE|Deuce|Jus|Jus|ดิวซ์|デュース|듀스|Lige
+GO!|Go!|Mulai!|Mula!|เริ่ม!|開始！|시작!|Start!
+TOP|Top|Teratas|Terbaik|อันดับ|上位|상위|Bedste
+局数单位|Game|Gim|Set|เกม|ゲーム|게임|Sæt</script>
 <script>
 'use strict';
+/* Offline UI translations. Only presentation nodes change. Keep option
+   values, data-* IDs, match objects and exported labels canonical. */
+const locales = {'zh-CN':'简体中文',en:'English',id:'Bahasa Indonesia',ms:'Bahasa Melayu',th:'ไทย',ja:'日本語',ko:'한국어',da:'Dansk',fil:'Filipino'};
+const languageKey='yuji.ui.language';
+const languages=Object.keys(locales);
+// Filipino shares the canonical keys of the original translation table.
+const filipino={
+  "语言": "Wika",
+  "场边技战术记录": "Talaan ng badminton",
+  "我的球局": "Mga laban ko",
+  "技术统计": "Estadistika",
+  "新建比赛": "Bagong laban",
+  "每一球，": "Sa bawat palitan · ",
+  "怎么得": "Paano nanalo",
+  "的？": "? ",
+  "怎么丢": "Paano natalo",
+  "场边逐球速记 · 得失分技术归因 · 赛后即出技术画像。": "Itala ang bawat palitan at alamin kung paano nakuha o nawala ang puntos. ",
+  "数据 100% 只存本机浏览器，不上传、无服务器、完全私有。": "Sa browser na ito lang nakaimbak ang datos. Walang ina-upload. Mag-export para may kopya.",
+  "还没有比赛。点右上角「＋ 新建比赛」，30 秒就能开始记录第一球。": "Wala pang laban. Pindutin ang + Bagong laban para magsimula.",
+  "场记录 · 仅保存在本机，可导出备份": "laban · Sa device lang · Mag-export ng kopya",
+  "从其他设备导出的 JSON 备份恢复到本机": "Ibalik ang datos mula sa JSON",
+  "导入": "Mag-import ng",
+  "导出": "Mag-export ng",
+  "打印": "I-print",
+  "逐球数据导出，可导入 Excel": "Mga palitan para sa Excel",
+  "已完成": "Tapos na",
+  "进行中": "Kasalukuyan",
+  "结束·未分胜负": "Tapos na · Walang nanalo",
+  "继续记录": "Ipagpatuloy",
+  "删除": "Burahin",
+  "取消": "Kanselahin",
+  "填好双方与局制，交给场边记录员即可开打。": "Ilagay ang pangalan ng magkabilang panig at piliin ang format ng laban.",
+  "比赛信息": "Detalye ng laban",
+  "赛事名称": "Pangalan ng paligsahan",
+  "例：2026 秋季俱乐部单打赛": "Isahan sa klub 2026",
+  "比赛日期": "Petsa",
+  "阶段": "Yugto",
+  "循环赛 / 小组赛": "Pangkatang yugto",
+  "淘汰赛": "Tanggal ang matalo",
+  "半决赛": "Semipinal",
+  "决赛": "Pinal",
+  "友谊赛": "Labanang pangkaibigan",
+  "训练赛": "Laban sa pagsasanay",
+  "练习局": "Set sa pagsasanay",
+  "项目": "Kategorya",
+  "单打": "Isahan",
+  "双打（填写姓名时可用 \"甲 / 乙\"）": "Dalawahan (A / B)",
+  "我方姓名": "Pangalan natin",
+  "对方姓名": "Pangalan ng kalaban",
+  "（绿方）": "Berde",
+  "（红方）": "Pula",
+  "例：小李": "Hal. Juan",
+  "例：老王": "Hal. Ana",
+  "场地 / 球馆": "Lugar ng laro",
+  "选填": "Opsyonal",
+  "先发球方": "Unang magse-serve",
+  "我方先发": "Tayo ang magse-serve",
+  "对方先发": "Kalaban ang magse-serve",
+  "备注": "Mga tala",
+  "例：场地较滑、对方左手持拍、第三局逆光": "Madulas ang sahig, kaliwete ang kalaban",
+  "局制": "Format ng laban",
+  "按本场比赛规程选择；训练赛可选自定义。": "Sundin ang tuntunin ng paligsahan. Puwedeng magtakda ng sariling format sa pagsasanay.",
+  "21分制 · 3局2胜": "21 puntos · Unang manalo ng 2 sa 3 set",
+  "按赛事采用": "Ayon sa paligsahan",
+  "每局21分。20平后须净胜2分，29平时先得第30分者胜。适用于仍采用21分制的比赛。": "Para sa mga laban na 21 puntos bawat set. Sa 20–20, kailangang lumamang ng dalawa. Sa 29–29, panalo ang unang maka-30.",
+  "15分制 · 3局2胜": "15 puntos · Unang manalo ng 2 sa 3 set",
+  "BWF 国际赛": "Pandaigdigang BWF",
+  "世界羽联国际赛事自2027年1月4日起采用。每局15分，14平后须净胜2分，20平时先得第21分者胜。": "Sa mga pandaigdigang laban ng BWF mula Enero 4, 2027. Hanggang 15 puntos. Sa 14–14, kailangang lumamang ng dalawa. Sa 20–20, panalo ang unang maka-21.",
+  "单局决胜 · 1局 · 21分定胜负": "Isang set hanggang 21",
+  "业余速战常用：一局21分，20平净胜2分、29平抢30。": "Mabilisang laban. Sa 20–20, kailangang lumamang ng dalawa. Hanggang 30 puntos lang.",
+  "短局练习 · 5局3胜 · 每局11分": "11 puntos · Unang manalo ng 3 sa 5 set",
+  "11分短局制（BWF 曾于2018/2021年两次试行），节奏快，适合训练赛与体能分配练习。": "Maiikling set para sanayin ang bilis at tibay.",
+  "自定义局制": "Sariling format",
+  "局数": "Bilang ng set",
+  "每局分数": "Puntos bawat set",
+  "开关": "Opsyon",
+  "平分后需净胜2分": "Kailangang lumamang ng dalawang puntos",
+  "开始记录": "Simulan ang pagtatala",
+  "自由设置局数（1-7）、每局分数（3-31）、是否平分后净胜2分。": "1–7 set, 3–31 puntos. Piliin kung kailangan ang dalawang puntos na lamang.",
+  "记分牌": "Talaan ng iskor",
+  "我方得分": "Puntos natin",
+  "对方得分": "Puntos nila",
+  "我方": "Tayo",
+  "对方": "Kalaban",
+  "右发球区": " · Kanang panig",
+  "左发球区": " · Kaliwang panig",
+  "发球": "Serbisyo",
+  "当前局": "Kasalukuyang set",
+  "总局分": "Mga set",
+  "总得失球": "Kabuuang puntos",
+  "比赛结束": "Tapos na ang laban",
+  "获胜": "Panalo",
+  "负": "Talo",
+  "查看技术统计": "Tingnan ang estadistika",
+  "封顶": "Hanggang ",
+  "平": "–",
+  "，比分到 ": ". Kapag tabla sa ",
+  "平时先得 ": ", ang unang maka-",
+  "分者胜": " ang panalo",
+  "技术间歇 · 60 秒": "Pahinga · 60 segundo",
+  "决胜局半场，双方换场再战。": "Mapagpasyang set. Magpalit ng panig.",
+  "规则允许的比赛中场休息。": "Pahinga sa kalagitnaan ng set.",
+  "（可直接跳过）": "(Puwedeng laktawan)",
+  "开始计时": "Simulan ang oras",
+  "跳过": "Laktawan",
+  "暂停": "Ihinto muna",
+  "继续": "Ituloy",
+  "即将开始 · 局间休息 120 秒": " · Pahinga nang 120 segundo",
+  "上一局": "Nakaraang set",
+  "，本局由": " · ",
+  "先发球。": "ang unang magse-serve.",
+  "上一球": "Huling palitan",
+  "第一球，点击上方大按钮开始记录": "Pindutin ang panig na nanalo sa palitan.",
+  "撤销上一球": "Bawiin ang puntos",
+  "已撤销上一球": "Nabawi ang huling puntos",
+  "结束比赛": "Tapusin ang laban",
+  "返回列表": "Bumalik sa listahan",
+  "提前结束比赛？": "Tapusin nang maaga ang laban?",
+  "当前尚未打满（局分": "Iskor sa mga set (",
+  "）。结束后将按已完成的局判定胜负，且不能再继续记分。": "). Mga natapos na set lang ang bibilangin. Hindi na maipagpapatuloy ang pagtatala.",
+  "确认结束": "Tapusin na",
+  "删除这场比赛？": "Burahin ang laban?",
+  "》的 ": "》 · ",
+  "球记录将被永久删除，且无法恢复。": "palitan ang permanenteng mabubura. Hindi na ito maibabalik.",
+  "确认删除": "Burahin nang tuluyan",
+  "已删除": "Nabura na",
+  "位置": "Posisyon",
+  "手段": "Palo",
+  "结果": "Resulta",
+  "得分": "Puntos na nakuha",
+  "总失球": "Puntos na nawala",
+  "上一步": "Bumalik",
+  "关闭": "Isara",
+  "这一拍在哪打的、落在哪？": "Saan pinalo at saan bumagsak ang shuttlecock?",
+  "网在上、后场在下，均从记录席视角看": "Nasa itaas ang net at nasa ibaba ang likod ng court, mula sa puwesto ng tagatala.",
+  "击球位置": "Pinagmulan ng palo",
+  "在哪里打的最后一拍": " · Huling palo",
+  "落点": "Binagsakan",
+  "球落在": "Sa panig ni ",
+  "场地哪个区域": " · Sona",
+  "无落点 · 球未过网/违例": "Walang binagsakan · Sumabit sa net o may paglabag",
+  "跳过位置，直接选手段": "Dumiretso sa pagpili ng palo",
+  "好，进入第 2 步…": "Susunod na hakbang…",
+  "先点击球位置，再点落点": "Piliin muna ang pinagmulan, saka ang binagsakan",
+  "用了什么手段？": "Anong palo ang ginamit?",
+  "完成这一拍的技术 · 已选：": " · Direksiyon ng palo: ",
+  "打向": "→",
+  "无落点": "Wala",
+  "起点未记": "Di naitala ang pinagmulan",
+  "是怎么丢的这一球？": " · Bakit nawala ang puntos?",
+  "。判断标准：若最后一拍的压迫直接导致失误，选“受迫”。": " · Piliin ang “Napilitan” kung ang diin ng huling palo ang sanhi ng pagkakamali.",
+  "网": "Net",
+  "左前": "Harap kaliwa",
+  "中前": "Harap gitna",
+  "右前": "Harap kanan",
+  "左中": "Gitnang kaliwa",
+  "中央": "Sentro",
+  "右中": "Gitnang kanan",
+  "左后": "Likod kaliwa",
+  "中后": "Likod gitna",
+  "右后": "Likod kanan",
+  "前场": "Harapan",
+  "中场": "Gitnang bahagi",
+  "后场": "Likuran",
+  "左": "Kaliwa",
+  "中": "Gitna",
+  "右": "Kanan",
+  "重杀": "Malakas na smash",
+  "全力跳杀·大力扣杀": "Buong puwersa o patalon",
+  "点杀": "Maikling smash",
+  "突击快杀·不跳": "Mabilis, walang talon",
+  "劈杀": "Hiwang smash",
+  "切削斜线杀": "Hiwa nang pahilis",
+  "劈吊": "Hiwang drop",
+  "正手轻吊": "Banayad na forehand",
+  "滑板吊": "Baligtad na drop",
+  "头顶抹吊·假动作吊球": "Panlilinlang sa palo sa itaas ng ulo",
+  "高远/平高球": "Malalim na clear",
+  "压底线两角": "Sa mga sulok sa likod",
+  "平抽快挡": "Pahalang na drive",
+  "中场平抽对拉": "Palitan ng patag na palo",
+  "拦截抽压": "Pagsalubong",
+  "半场拦截快压": "Maagang pag-atake mula sa gitna",
+  "接杀反制": "Balik sa smash",
+  "接杀挡网/抽挑": "Harang, drive o angat",
+  "抽压追身": "Drive sa katawan",
+  "追身快抽压制": "Mabilis na palo sa katawan",
+  "扑球": "Tapos sa net",
+  "网前抢点扑压": "Atakihin ang mataas na balik sa net",
+  "搓球": "Paikot sa net",
+  "展搓/收搓小球": "Paikot paloob o palabas",
+  "勾对角": "Pahilis sa net",
+  "网前勾球": "Palo sa kabilang sulok sa net",
+  "网前技术 · 过渡": "Paglipat ng laro sa net",
+  "推球": "Tulak",
+  "推底线/推追身": "Sa likod o katawan",
+  "放网": "Palo sa net",
+  "回放小球": "Banayad na balik sa net",
+  "挑球": "Angat",
+  "被动挑高过渡": "Pangdepensang angat",
+  "其他": "Iba pa",
+  "发球得分": "Puntos sa serbisyo",
+  "发球直接置死/对方接发失误": "Direktang puntos o maling pagtanggap",
+  "被动/意外回球": "Biglaang balik",
+  "挡防碰拍等非常规回击": "Di-karaniwang harang o paglihis",
+  "未归类手段": "Walang kategorya",
+  "直接得分 · 对方未能回击": "Direktang puntos",
+  "对方直接得分 · 我方未能回击": "Direktang puntos ng kalaban",
+  "球落场内，对方没碰到/没接住": "Pumasok at hindi naibalik",
+  "直接穿透·杀死": "Diretsong panalo sa palo",
+  "球速力量压制，来不及反应": "Masyadong mabilis para saluhin",
+  "调动空档·没移动到": "Bakanteng bahagi",
+  "连续拉开，回位不及": "Hindi nakabalik sa posisyon",
+  "落点刁钻": "Tumpak na puntirya",
+  "压角落/贴线，够不到或放弃": "Sa sulok o guhit",
+  "误判不接": "Maling tantiya",
+  "界内被误判出界，直接放弃": "Hinayaang bumagsak sa loob",
+  "对方受迫失误 · 被压迫失手": "Napilitang magkamali ang kalaban",
+  "我方受迫失误 · 被压迫失手": "Napilitan tayong magkamali",
+  "在最后一拍压迫下来不及充分引拍": "Nagmamadali dahil sa presyon",
+  "受迫下网": "Napilitan · Net",
+  "接杀/接压时回球挂网": "Sumabit sa net ang harang",
+  "受迫出界": "Napilitan · Labas",
+  "仓促回球出底线/边线": "Lumabas ang minadaling balik",
+  "对方主动失误 · 白送的分": "Kusang pagkakamali ng kalaban",
+  "我方主动失误 · 白送的分手": "Sarili nating pagkakamali",
+  "无明显压迫，自己失手": "Walang malinaw na presyon",
+  "非受迫下网": "Kusang mali · Net",
+  "回球挂网/未过网": "Hindi nakalampas sa net",
+  "非受迫出界": "Kusang mali · Labas",
+  "回球出底线/出边线": "Lumampas sa likod o gilid",
+  "违例": "Paglabag",
+  "触网·过网击球·连击·发球违例": "Pagsagi sa net, pag-abot sa kabila, dobleng palo o maling serbisyo",
+  "运气球": "Suwerte",
+  "对方运气球": "Suwerte ng kalaban",
+  "滚网/弹网变线落入界内": "Tumama sa net at pumasok",
+  "滚网/弹网": "Sagi sa net",
+  "实时简况": "Buod ng laro",
+  "我方最长连续": "Pinakamahabang sunod-sunod na puntos",
+  "我方得分构成": "Paano tayo nakapuntos",
+  "我方丢球原因": "Bakit tayo nawalan ng puntos",
+  "迫送": "Napilitan",
+  "白送": "Kusang mali",
+  "我方得分手段详情": "Mga palo nating nakapuntos",
+  "还没有得分记录": "Wala pang nakukuhang puntos",
+  "还没丢过球": "Wala pang nawawalang puntos",
+  "我方进攻落点热区": "Mapa ng mga binagsakan ng palo natin",
+  "最热": "Pinakamadalas",
+  "得失分结构": "Pagsusuri",
+  "手段与结果": "Mga palo",
+  "位置热区": "Mga mapa",
+  "走势·关键分": "Takbo ng laro",
+  "逐球明细": "Tala ng palitan",
+  "还没有记录任何一球。": "Wala pang datos",
+  "每球得分制": "Bawat palitan ay may puntos",
+  "从哪来": "Nakuha",
+  "我方失": "Kalaban",
+  "每 10 球约": "Sa bawat 10 puntos:",
+  "球主动置死、": "direktang puntos, ",
+  "球来自对方失误。": "pagkakamali ng kalaban. ",
+  "主动得分占比高说明杀伤力强；“白送”占比高则是对方失误多，维持压迫即可。": "Ang direktang puntos ay tanda ng malakas na atake. Panatilihin ang presyon kung madalas magkamali ang kalaban.",
+  "失分大头是自己失误（含受迫）：先减下网出界，再谈进攻加码。": "Bawasan muna ang mga palong sumasabit sa net o lumalabas bago lakasan ang atake.",
+  "失分多为对方直接得分：防守与限制对方进攻是主要课题。": "Palakasin ang depensa laban sa mga direktang puntos ng kalaban.",
+  "结果细分 · 每一球怎么丢的": "Mga resulta ng palitan",
+  "第 ③ 层记录 · 共 10 类专业归因": "Hakbang 3 · 10 dahilan",
+  "判断口径：最后一拍的压迫直接导致对方失手记“受迫”；对方没碰到球（球速穿透·调动空档·落点刁钻·误判不接）记“直接得分”。": "Napilitan kung presyon ang sanhi ng pagkakamali. Direktang puntos kung pumasok nang hindi nasalo.",
+  "四象限账本": "Paghahambing ng dalawang panig",
+  "发球与接发": "Serbisyo at pagtanggap",
+  "羽毛球每球得分制：得分方获得发球权": "Ang nanalo sa palitan ang susunod na magse-serve",
+  "我方发球轮得分率": "Porsiyento ng panalo sa serbisyo",
+  "对方发球被我抢分率": "Porsiyento ng panalo sa pagtanggap",
+  "最长连续得分": "Pinakamahabang sunod-sunod na puntos",
+  "占我方得分": "Bahagi",
+  "手段 × 结果交叉 · 第 ②③ 层": "Palo × resulta",
+  "头号得分点": "Pinakamabisang palo",
+  "对方得分手段 · 我方怎么被拿分的": "Mga palo ng kalaban na nakapuntos",
+  "防守弱项分析 · 第 ②③ 层镜像": "Mga kahinaan sa depensa",
+  "这场比赛还没有位置记录。": "Wala pang naitalang posisyon.",
+  "记录时在第 ① 步选好“击球位置＋落点”，这里就会生成进攻起板、落点和防守弱区四张热区图。": "Piliin ang dalawang sona sa unang hakbang para makabuo ng apat na mapa.",
+  "进攻地理 · 我方": "Atake natin",
+  "第 ① 层位置 · 颜色越深越集中": "Mas madilim, mas madalas",
+  "击球位置 · 从哪里起板得分": "Pinagmulan ng atake",
+  "进攻落点 · 打到对方哪里得分": "Binagsakan ng atake",
+  "球有记录": "ang naitala",
+  "防守地理 · 我方": "Depensa natin",
+  "失分位置 · 对方把球打到我方哪里丢的分": "Kung saan tayo nawalan ng puntos",
+  "对方起板位置 · 从哪里打我的": "Pinagmulan ng palo ng kalaban",
+  "热区速读": "Buod ng mapa",
+  "其余": "Iba pa",
+  "球未记位置（跳过或旧版数据）。": "ang walang posisyon dahil nilaktawan o lumang tala.",
+  "分差走势": "Agwat ng iskor",
+  "平衡线": "Tabla",
+  "我方领先": "Lamang tayo",
+  "对方领先": "Lamang sila",
+  "曲线越贴近 0 线上方说明场面越主动": "Lamang tayo kapag nasa itaas ng sero",
+  "关键分表现": "Mahahalagang puntos",
+  "任一方到达": "Kapag umabot ang alinmang panig sa",
+  "分之后的球（如21分制即18分后）": "puntos",
+  "关键段我方得球": "Mahahalagang puntos na nakuha",
+  "关键段我方失球": "Mahahalagang puntos na nawala",
+  "关键段得分率": "Porsiyento ng mahahalagang puntos na nakuha",
+  "本局尚未进入关键分阶段。": "Wala pang mahalagang puntos.",
+  "关键分敢打敢出手，保持。": "Patuloy na maglaro nang may tapang sa mahahalagang puntos.",
+  "关键分偏保守：对手在决胜阶段得分效率更高，可尝试增加主动进攻与节奏变化。": "Dagdagan ang pag-atake at ibahin ang bilis sa mahahalagang puntos.",
+  "各局得失分构成": "Pagsusuri bawat set",
+  "比分": "Iskor",
+  "位置列为": "Mga sona: ",
+  "球序": "Palitan blg.",
+  "得分方": "Nakakuha ng puntos",
+  "CSV 已导出（含表头，可直接用 Excel 打开）": "Handa na ang CSV para sa Excel",
+  "JSON 已导出，可用于备份或在其他设备导入": "Nai-export na ang kopyang JSON",
+  "导入完成：新增": "Na-import:",
+  "，更新": " · Na-update",
+  "导入失败：请选择羽记录份导出的 JSON 文件": "Hindi ma-import. Pumili ng JSON na kopya ng Yuji na may bagong datos.",
+  "场": " laban",
+  "球": " palitan",
+  "共": "Kabuuan",
+  "局": " set ",
+  "分": " puntos",
+  "第": "Set ",
+  "业余比赛大量得分集中在发接发前 3 拍。发球轮得分率过低，说明发球落点或第 3 拍衔接需加强；接发抢分若低于 30%，建议增加推压接发。": "Sanayin ang pagtutok ng serbisyo at ikatlong palo. Kung mas mababa sa 30% ang panalo sa pagtanggap, subukang itulak ang balik.",
+  "“直接得分”高的才是真正的得分武器；“受迫送分”高的手段压迫性强；若某手段得分主要靠“白送”，它其实只是过渡球，别当杀招用。": "Direktang puntos ang tumatapos sa palitan. Ang sapilitang pagkakamali ay tanda ng presyon, samantalang ang kusang mali ay hindi. ",
+  "重点盯“直接得分”占比最高的对方手段——那是我方防不住的球。": "Paghandaan ang pinakamabisang palo ng kalaban. ",
+  "后场起板占近半：杀吊为主的进攻模式，注意保持下压连续性和体能分配。": "Madalas ang atake mula sa likod. Panatilihin ang presyon at magtipid ng lakas.",
+  "起板分布较散：网前抢点与后场下压结合，进攻面更宽，对方难以针对性防守。": "Mas mahirap depensahan ang iba-ibang atake.",
+  "得分落点集中前场：搓勾扑的小球杀伤力大，继续压网。": "Malakas sa net. Panatilihin ang presyon.",
+  "落点分布两角开花：拉开能力好，继续通过大对角调动制造空档。": "Gumamit ng pahilis na palo para magbukas ng espasyo.",
+  "失分集中在前场：网前被搓勾做死，压网意识与上网步法要加强。": "Nawawalan ng puntos sa net. Sanayin ang paghakbang pasulong.",
+  "底线区被打穿：被动挑球质量不足，防杀准备要提前，重心压低。": "Mahina sa likuran. Taasan ang angat at maghanda nang maaga.",
+  "失分集中在中场两腰：平抽挡对抗中处于下风，抽挡技术与站位需练。": "Nawawalan ng puntos sa gitna. Sanayin ang drive at pagpuwesto.",
+  "这张图和“失分位置”对照看：对方习惯的起板点 → 到我方场地的杀伤落点，就是他的主攻套路。": "Ihambing sa mga nawalang puntos para makita ang nakagawiang atake ng kalaban.",
+  "热区反映的是最后一拍的击球＆落点，发接发前段过程不计入——若需要记录多拍链路，建议在技术备注里补充。": "Huling palo lang ang makikita sa mapa. Isulat sa mga tala ang mga naunang palo.",
+  "阅读方法：连续下坠 = 被打了一波进攻；缓慢爬升 = 多拍相持占优；剧烈来回 = 关键分拉锯。": "Ang pagbaba ay sunod-sunod na talo, ang pag-akyat ay pagkuha ng puntos, at ang pag-alon ay dikit na laban.",
+  "，针对性调整站位与出球限制。": ". Ayusin ang pagpuwesto.",
+  "我方胜": "Nanalo tayo",
+  "对方胜": "Nanalo sila",
+  "丢在哪": "Nawala",
+  "DEUCE": "Tabla",
+  "GO!": "Simula!",
+  "TOP": "Nangunguna",
+  "局数单位": "Set"
+};
+const words=new Map();
+for(const line of document.getElementById('translations').textContent.trimStart().split('\n')){
+  if(!line)continue;
+  const [keys,...values]=line.split('|');
+  if(!keys||values.length!==7)continue;
+  values.push(filipino[keys.split('~')[0]]||values[0]);
+  for(const key of keys.split('~')) words.set(key,[key,...values]);
+}
+const escapeRE=s=>s.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\$&');
+const wordPattern=new RegExp(['第\\s*\\d+\\s*局','\\d+局\\d+分',...Array.from(words.keys()).sort((a,b)=>b.length-a.length).map(escapeRE)].join('|'),'gu');
+const selector=document.getElementById('locale');
+let locale='en';
+try{const saved=localStorage.getItem(languageKey);if(languages.includes(saved))locale=saved}catch{}
+for(const [code,label] of Object.entries(locales)){
+  const o=new Option(label,code);o.lang=code;selector.add(o);
+}
+selector.value=locale;
+const uiText=key=>words.get(key)?.[languages.indexOf(locale)]||key;
+function localize(source){
+  if(locale==='zh-CN')return source;
+  if(source==='局')return uiText('局数单位');
+  const translated=source.replace(wordPattern,key=>{
+    if(/^第\s*\d+\s*局$/.test(key)){
+      const n=key.match(/\d+/)[0];
+      return uiText('第')+n+(['ja','ko'].includes(locale)?uiText('局'):'');
+    }
+    if(/^\d+局\d+分$/.test(key)){
+      const [g,t]=key.match(/\d+/g);
+      return g+uiText('局').trimEnd()+' · '+t+uiText('分');
+    }
+    return uiText(key);
+  });
+  return locale==='ja'?translated:translated.replace(/（/g,' (').replace(/）/g,')').replace(/：/g,': ').replace(/。/g,'. ');
+}
+const sourceText=new WeakMap();
+const uiAttributes=['placeholder','aria-label','title'];
+function paint(node){
+  if(node.nodeType===3){
+    if(!node.parentElement||node.parentElement.closest('script,style,[translate=no],#locale'))return;
+    if(!sourceText.has(node))sourceText.set(node,node.data);
+    const next=localize(sourceText.get(node));
+    if(next!==node.data)node.data=next;
+    return;
+  }
+  if(node.nodeType!==1||node.matches('script,style,[translate=no]'))return;
+  if(node.classList.contains('field')){
+    const label=node.querySelector('label'),input=node.querySelector('input:not([type=checkbox]),textarea,select');
+    if(label&&input){if(!input.id)input.id='form-'+input.name;label.htmlFor=input.id;}
+  }
+  if(node.tagName==='OPTION'&&!node.hasAttribute('value'))node.value=node.text;
+  for(const key of uiAttributes){
+    const attr=node.getAttributeNode(key);
+    if(!attr)continue;
+    if(!sourceText.has(attr))sourceText.set(attr,attr.value);
+    attr.value=localize(sourceText.get(attr));
+  }
+  if(node===selector)return;
+  for(const child of node.childNodes)paint(child);
+}
+function refreshLanguage(){
+  document.documentElement.lang=locale;
+  document.title='羽记 · '+uiText('羽毛球技术统计');
+  paint(document.body);
+}
+selector.onchange=()=>{
+  locale=selector.value;
+  try{localStorage.setItem(languageKey,locale)}catch{}
+  refreshLanguage();
+};
+new MutationObserver(events=>{
+  for(const e of events)for(const node of e.addedNodes)if(node.isConnected)paint(node);
+}).observe(document.body,{childList:true,subtree:true});
+const knownText=value=>words.has(value)||String(value).endsWith('（旧版未细分）')?esc(value):userText(value);
+const userText=value=>'<bdi translate="no">'+esc(value)+'</bdi>';
+function winnerToast(name){
+  const el=document.getElementById('toast');
+  toast('');
+  el.innerHTML='比赛结束：'+userText(name)+' 获胜';
+}
+refreshLanguage();
+
 /* =====================================================================
    羽记 · 羽毛球技术统计  —— 单文件应用，数据存于本机浏览器 localStorage
    ===================================================================== */
@@ -481,10 +1266,10 @@ const zonePair = p => {
 
 /* ---------- 常量：局制预设 ---------- */
 const PRESETS = {
-  std21: {label:'标准赛 · 3局2胜 · 每局21分', games:3, target:21, cap:30, deuce:true,
-    note:'世界羽联现行规则：每球得分制，20平后须净胜2分，29平时先得第30分者胜该局。'},
-  new15: {label:'BWF新规 · 3局2胜 · 每局15分', games:3, target:15, cap:21, deuce:true,
-    note:'2026年4月世界羽联大会通过：每局15分、14平后净胜2分、20平先得第21分封顶，自2027年1月4日起国际赛事启用（2025年起部分赛事已试行）。'},
+  std21: {label:'21分制 · 3局2胜', games:3, target:21, cap:30, deuce:true,
+    note:'每局21分。20平后须净胜2分，29平时先得第30分者胜。适用于仍采用21分制的比赛。'},
+  new15: {label:'15分制 · 3局2胜', games:3, target:15, cap:21, deuce:true,
+    note:'世界羽联国际赛事自2027年1月4日起采用。每局15分，14平后须净胜2分，20平时先得第21分者胜。'},
   one21: {label:'单局决胜 · 1局 · 21分定胜负', games:1, target:21, cap:30, deuce:true,
     note:'业余速战常用：一局21分，20平净胜2分、29平抢30。'},
   five11:{label:'短局练习 · 5局3胜 · 每局11分', games:5, target:11, cap:15, deuce:true,
@@ -567,7 +1352,7 @@ function toast(msg){
 }
 function confirmDialog(title, body, okLabel, onOk, danger){
   const mask = document.getElementById('modalMask'), box = document.getElementById('modalBox');
-  box.innerHTML = `<h3>${title}</h3><p>${body}</p>
+  box.innerHTML = `<h3 id="dialogTitle">${title}</h3><p>${body}</p>
     <div class="modal-actions">
       <button class="btn ghost" id="mCancel">取消</button>
       <button class="btn ${danger?'danger':'primary'}" id="mOk">${okLabel}</button>
@@ -594,12 +1379,12 @@ function viewHome(){
         ? `<span class="result-badge win">胜</span>`
         : `<span class="result-badge lose">负</span>`) : `<span class="result-badge lose">${'结束·未分胜负'}</span>`;
     return `<div class="card match-card" data-goto="stats:${m.id}">
-      <div class="meta-line"><span>${esc(m.meta.eventName||'练习赛')}</span><span>${esc(m.meta.date||'')}</span>
-        ${m.meta.stage?`<span>· ${esc(m.meta.stage)}</span>`:''}<span>· ${m.format.games}局${m.format.target}分${m.format.presetId==='std21'?'（现行）':m.format.presetId==='new15'?'（新规）':''}</span>${badge}</div>
+      <div class="meta-line"><span>${m.meta.eventName?userText(m.meta.eventName):'练习赛'}</span><span>${userText(m.meta.date||'')}</span>
+        ${m.meta.stage?`<span>· ${knownText(m.meta.stage)}</span>`:''}<span>· ${m.format.games}局${m.format.target}分${m.format.presetId==='std21'?'（现行）':m.format.presetId==='new15'?'（新规）':''}</span>${badge}</div>
       <div class="scores-line">
-        <span style="color:#7BE0A9">${esc(m.meta.playerA)}</span>
+        <span style="color:#7BE0A9">${userText(m.meta.playerA)}</span>
         <span class="vs-pill">VS</span>
-        <span style="color:#F49C89">${esc(m.meta.playerB)}</span>
+        <span style="color:#F49C89">${userText(m.meta.playerB)}</span>
       </div>
       <div style="font-size:14px;color:var(--ink-dim);margin-top:2px">${gs}${curS}</div>
       <div style="display:flex;gap:10px;margin-top:12px">
@@ -653,7 +1438,7 @@ function viewSetup(){
       </div>
     </div>
     <div class="card">
-      <div class="section-head"><h2>局制</h2><span class="note">参照世界羽联现行与 2026 年已通过的新计分规则</span></div>
+      <div class="section-head"><h2>局制</h2><span class="note">按本场比赛规程选择；训练赛可选自定义。</span></div>
       <div class="preset-list" id="presetList"></div>
       <div class="custom-row" id="customBox" style="display:none;margin-top:12px">
         <div class="field"><label>局数</label><input type="number" id="cGames" min="1" max="7" value="${formState.custom.games}"></div>
@@ -699,8 +1484,8 @@ function renderPresets(){
   const box = document.getElementById('presetList');
   box.innerHTML = Object.entries(PRESETS).map(([k,p])=>{
     const sel = formState.preset===k;
-    const hot = k==='new15'?'<span class="tag hot">2027启用</span>':'';
-    const cur = k==='std21'?'<span class="tag">现行</span>':'';
+    const hot = k==='new15'?'<span class="tag hot">BWF 国际赛</span>':'';
+    const cur = k==='std21'?'<span class="tag">按赛事采用</span>':'';
     return `<button type="button" class="preset ${sel?'selected':''}" data-preset="${k}">
       <span class="dot"></span><span><span class="t">${p.label}</span>${hot}${cur}
       <div class="d">${p.note}</div></span></button>`;
@@ -753,14 +1538,14 @@ function renderScoreboard(m){
   document.getElementById('boardHost').innerHTML = `
   <div class="scoreboard" aria-label="记分牌">
     <div class="sb-meta">
-      <span class="event">${esc(m.meta.eventName)}${m.meta.stage?' · '+esc(m.meta.stage):''}</span>
+      <span class="event">${userText(m.meta.eventName)}${m.meta.stage?' · '+knownText(m.meta.stage):''}</span>
       <span class="format-pill">第 ${Math.min(g.length+1, m.format.games)} 局 / 共 ${m.format.games} 局 · ${m.format.target}分${m.format.cap>0?`（封顶${m.format.cap}）`:''}</span>
     </div>
     <div class="game-pills">${gamePills}${curPill}</div>
     <div class="sb-main">
       <div class="sb-side">
         <div class="sb-role">我方 · GREEN</div>
-        <div class="sb-name a">${esc(m.meta.playerA)}</div>
+        <div class="sb-name a">${userText(m.meta.playerA)}</div>
         <div class="sb-score a ${flashA?'flash':''}" id="scoreA">${m.score.A}</div>
         <div class="serve-lamp ${serving==='A'?'on-a':''}" style="margin-top:6px">
           <span class="lamp"></span>${serving==='A'?'发球':''}
@@ -772,7 +1557,7 @@ function renderScoreboard(m){
       </div>
       <div class="sb-side">
         <div class="sb-role">对方 · RED</div>
-        <div class="sb-name b">${esc(m.meta.playerB)}</div>
+        <div class="sb-name b">${userText(m.meta.playerB)}</div>
         <div class="sb-score b ${flashB?'flash':''}" id="scoreB">${m.score.B}</div>
         <div class="serve-lamp ${serving==='B'?'on-a':''}" style="margin-top:6px">
           <span class="lamp"></span>${serving==='B'?'发球':''}
@@ -784,7 +1569,7 @@ function renderScoreboard(m){
       <span>总得失球 ${m.points.filter(p=>p.scorer==='A').length} : ${m.points.filter(p=>p.scorer==='B').length}</span>
     </div>
     ${m.state==='done' ? `<div class="banner gameover" style="margin:12px 0 0">
-      <div><div class="b-title">比赛结束　${m.winnerSide==='A'?esc(m.meta.playerA)+' 获胜':esc(m.meta.playerB)+' 获胜'}</div>
+      <div><div class="b-title">比赛结束　${m.winnerSide==='A'?userText(m.meta.playerA)+' 获胜':userText(m.meta.playerB)+' 获胜'}</div>
       <div class="b-sub">总局分 ${winsOf(m,'A')} : ${winsOf(m,'B')}　<a href="#/stats/${m.id}" style="color:var(--shuttle)">查看技术统计 →</a></div></div></div>`:''}
   </div>`;
 }
@@ -815,7 +1600,7 @@ function renderBanners(m){
     runtime.intervalShown.add('g'+gi);
     const last = m.gamesPlayed[m.gamesPlayed.length-1];
     banners.push(`<div class="banner interval"><div><div class="b-title">第 ${gi+1} 局即将开始 · 局间休息 120 秒</div>
-      <div class="b-sub">上一局 ${last.A}-${last.B}，本局由 ${esc(nameOf(m, last.winner))} 先发球。${isFinalGame(m)?'<b style="color:var(--shuttle)">决胜局，开赛时请换场。</b>':''}</div></div>
+      <div class="b-sub">上一局 ${last.A}-${last.B}，本局由 ${userText(nameOf(m, last.winner))} 先发球。${isFinalGame(m)?'<b style="color:var(--shuttle)">决胜局，开赛时请换场。</b>':''}</div></div>
       <div style="display:flex;align-items:center;gap:10px;margin-left:auto">
         <span class="countdown-num" id="cdNum">120</span>
         <button class="btn btn-sm" id="cdBtn">开始计时</button>
@@ -849,9 +1634,9 @@ function renderInputZone(m){
   const over = m.state!=='live';
   document.getElementById('inputZone').innerHTML = `
     <button class="big-score-btn a" id="btnA" ${over?'disabled style="opacity:.35;cursor:not-allowed"':''}>
-      <span class="plus">+1</span><span class="lbl">我方得分</span><span class="who">${esc(m.meta.playerA)}</span></button>
+      <span class="plus">+1</span><span class="lbl">我方得分</span><span class="who">${userText(m.meta.playerA)}</span></button>
     <button class="big-score-btn b" id="btnB" ${over?'disabled style="opacity:.35;cursor:not-allowed"':''}>
-      <span class="plus">+1</span><span class="lbl">对方得分</span><span class="who">${esc(m.meta.playerB)}</span></button>`;
+      <span class="plus">+1</span><span class="lbl">对方得分</span><span class="who">${userText(m.meta.playerB)}</span></button>`;
   if (!over){
     document.getElementById('btnA').onclick = () => openDrawer(m,'A');
     document.getElementById('btnB').onclick = () => openDrawer(m,'B');
@@ -860,7 +1645,7 @@ function renderInputZone(m){
 function renderLiveTools(m){
   const last = m.points[m.points.length-1];
   document.getElementById('liveTools').innerHTML = `
-    <span class="last-point">${last ? `上一球 · 第${last.g+1}局 <b>${last.sa}-${last.sb}</b> · ${last.scorer==='A'?'我方':'对方'} <b>${esc(last.techName)}</b> ${zonePair(last)} · ${outcomeLabel(last)}` : '第一球，点击上方大按钮开始记录'}</span>
+    <span class="last-point">${last ? `上一球 · 第${last.g+1}局 <b>${last.sa}-${last.sb}</b> · ${last.scorer==='A'?'我方':'对方'} <b>${knownText(last.techName)}</b> ${zonePair(last)} · ${knownText(outcomeLabel(last))}` : '第一球，点击上方大按钮开始记录'}</span>
     <span class="spacer"></span>
     ${m.state==='live'?`
       <button class="btn" id="undoBtn" ${m.undoStack.length?'':'disabled'}>↩ 撤销上一球</button>
@@ -886,7 +1671,7 @@ function finishMatch(m, done){
   m.updatedAt = Date.now(); store.put(m);
   runtime.intervalShown.clear();
   renderLiveAll(m); navRender();
-  toast(m.winnerSide ? `比赛结束：${nameOf(m,m.winnerSide)} 获胜` : '比赛已结束（未分胜负）');
+  if(m.winnerSide)winnerToast(nameOf(m,m.winnerSide));else toast('比赛已结束（未分胜负）');
 }
 
 /* ---------- 三步记录向导 ---------- */
@@ -920,8 +1705,8 @@ function renderWiz(){
   if (!wiz) return;
   const d = document.getElementById('drawer');
   const m = wiz.m, me = wiz.scorer==='A';
-  const sName = esc(nameOf(m, wiz.scorer));
-  const oName = esc(nameOf(m, me?'B':'A'));
+  const sName = userText(nameOf(m, wiz.scorer));
+  const oName = userText(nameOf(m, me?'B':'A'));
   const stepBar = `<div class="wiz-steps">
     <span class="wiz-step ${wiz.step>0?'done':wiz.step===0?'on':''}">① 位置</span><span class="wiz-step-sep">→</span>
     <span class="wiz-step ${wiz.step>1?'done':wiz.step===1?'on':''}">② 手段</span><span class="wiz-step-sep">→</span>
@@ -958,7 +1743,7 @@ function renderWiz(){
       <div class="wiz-sub">${wiz.techName} · ${wiz.hit?ZONES[wiz.hit].n:'—'}→${wiz.land?ZONES[wiz.land].n:'无'}。判断标准：若最后一拍的压迫直接导致失误，选“受迫”。</div>
       ${OUTCOME_GROUPS.map(og=>`<div class="tech-group ${og.list[0].cat==='winner'?'g-win':og.list[0].cat==='lucky'?'g-lucky':'g-err'} ${og.list.length===1?'solo':''}">
         <div class="tech-group-title">${me?og.g:og.g2}<span class="hint">${me?og.hint:og.hint2}</span></div>
-        <div class="tech-grid">${og.list.map(o=>`<button class="tech-btn" data-outcome="${o.k}" data-name="${esc(o.n)}" data-cat="${o.cat}">${esc(o.n)}<span class="tag2">${esc(o.s)}</span></button>`).join('')}</div></div>`).join('')}`;
+        <div class="tech-grid">${og.list.map(o=>`<button class="tech-btn" data-outcome="${o.k}" data-name="${esc(o.n)}" data-cat="${o.cat}">${knownText(o.n)}<span class="tag2">${esc(o.s)}</span></button>`).join('')}</div></div>`).join('')}`;
   }
   d.innerHTML = `<div class="drawer-inner">${head}${body}</div>`;
   d.scrollTop = 0;
@@ -1062,7 +1847,7 @@ function undoPoint(m){
 function renderLiveSide(m){
   const st = computeStats(m);
   const host = document.getElementById('liveSideHost');
-  const bar = (name, val, max, cls) => `<div class="bar-row ${cls}"><span class="nm">${esc(name)}</span>
+  const bar = (name, val, max, cls) => `<div class="bar-row ${cls}"><span class="nm">${knownText(name)}</span>
     <div class="bar-wrap"><div class="bar" style="width:${max?Math.round(val/max*100):0}%"></div></div><span class="cnt">${val}</span></div>`;
   const techTop = st.techA.slice(0,5);
   const errTop = st.outcomeB.filter(o=>o.cat==='forced'||o.cat==='unforced').slice(0,4);
@@ -1218,22 +2003,22 @@ function statHeader(m){
   const cw = m.winnerSide==='A'?'win':m.winnerSide==='B'?'lose':'';
   const bd = m.state==='live'?'<span class="result-badge live">进行中</span>':(cw?`<span class="result-badge ${cw}">${m.winnerSide==='A'?'我方胜':'对方胜'}</span>`:'');
   return `
-    <div class="meta-line"><span>${esc(m.meta.eventName)}</span><span>${esc(m.meta.date)}</span>
-      ${m.meta.stage?`<span>· ${esc(m.meta.stage)}</span>`:''}<span>· ${m.meta.type}</span>
-      ${m.meta.venue?`<span>· ${esc(m.meta.venue)}</span>`:''}
+    <div class="meta-line"><span>${userText(m.meta.eventName)}</span><span>${userText(m.meta.date)}</span>
+      ${m.meta.stage?`<span>· ${knownText(m.meta.stage)}</span>`:''}<span>· ${knownText(m.meta.type)}</span>
+      ${m.meta.venue?`<span>· ${userText(m.meta.venue)}</span>`:''}
       <span>· ${m.format.games}局${m.format.target}分${m.format.cap?`（封顶${m.format.cap}）`:''}${m.format.deuce?' · 平分净胜2':''}</span> ${bd}</div>
     <div class="match-row" style="justify-content:space-between;width:100%">
       <div>
         <div class="sb-role" style="text-align:left">我方</div>
-        <div class="sb-name a" style="justify-content:flex-start">${esc(m.meta.playerA)}</div>
+        <div class="sb-name a" style="justify-content:flex-start">${userText(m.meta.playerA)}</div>
       </div>
       <div class="scores-line">${rows.map(r=>`<span class="game-tag">第${r.i}局</span><span style="color:#4ED289">${r.a}</span><span class="sep">:</span><span style="color:#F07B5E">${r.b}</span>`).join('')}</div>
       <div style="text-align:right">
         <div class="sb-role">对方</div>
-        <div class="sb-name b">${esc(m.meta.playerB)}</div>
+        <div class="sb-name b">${userText(m.meta.playerB)}</div>
       </div>
     </div>
-    ${m.meta.note?`<div class="chart-note">备注：${esc(m.meta.note)}</div>`:''}`;
+    ${m.meta.note?`<div class="chart-note">备注：${userText(m.meta.note)}</div>`:''}`;
 }
 function renderStatBody(m){
   const st = computeStats(m), f = m.format, host = document.getElementById('statBody');
@@ -1247,13 +2032,13 @@ function renderStatBody(m){
 function barChart(rows, cls, emptyText){
   if (!rows.length) return `<div class="chart-note">${emptyText||'暂无数据'}</div>`;
   const max = rows[0].n;
-  return `<div>${rows.map(t=>`<div class="bar-row ${cls}"><span class="nm" title="${esc(t.name)}">${esc(t.name)}</span>
+  return `<div>${rows.map(t=>`<div class="bar-row ${cls}"><span class="nm" title="${esc(t.name)}">${knownText(t.name)}</span>
     <div class="bar-wrap"><div class="bar" style="width:${Math.round(t.n/max*100)}%"></div></div><span class="cnt">${t.n}</span></div>`).join('')}</div>`;
 }
 function renderStruct(m, st, host){
   const myTotal = st.mine.total, opTotal = st.theirs.total;
   const w = (v,t)=> pct(v,t)+'%';
-  const ocBar = (o, max, cls) => `<div class="bar-row ${cls}"><span class="nm" title="${esc(o.n)}">${esc(o.n)}</span>
+  const ocBar = (o, max, cls) => `<div class="bar-row ${cls}"><span class="nm" title="${esc(o.n)}">${knownText(o.n)}</span>
     <div class="bar-wrap"><div class="bar" style="width:${Math.round(o.cnt/max*100)}%"></div></div><span class="cnt">${o.cnt}</span></div>`;
   const ocMaxA = st.outcomeA.length ? st.outcomeA[0].cnt : 1;
   const ocMaxB = st.outcomeB.length ? st.outcomeB[0].cnt : 1;
@@ -1337,7 +2122,7 @@ function renderTech(m, st, host){
     const maxT = rows[0].total || 1;
     return `<div class="table-wrap"><table class="pt-table"><thead><tr>
       <th>手段</th><th>得分</th><th>直接得分</th><th>对方受迫送</th><th>对方白送</th><th>运气</th><th>占${who==='A'?'我方':'对方'}得分</th></tr></thead><tbody>
-      ${rows.map(t=>`<tr><td><b>${esc(t.name)}</b></td><td class="mono">${t.total}</td>
+      ${rows.map(t=>`<tr><td><b>${knownText(t.name)}</b></td><td class="mono">${t.total}</td>
         <td class="mono" style="color:#7BE0A9">${t.winner}</td>
         <td class="mono" style="color:#9AD0B0">${t.forced}</td>
         <td class="mono" style="color:#F0B893">${t.unforced}</td>
@@ -1350,12 +2135,12 @@ function renderTech(m, st, host){
   <div class="card">
     <div class="section-head"><h2>我方得分手段详情</h2><span class="note">手段 × 结果交叉 · 第 ②③ 层</span></div>
     ${techTable(st.techA,'A')}
-    <div class="chart-note">“直接得分”高的才是真正的得分武器；“受迫送分”高的手段压迫性强；若某手段得分主要靠“白送”，它其实只是过渡球，别当杀招用。${best?`头号得分点：${esc(best.name)}（${best.total} 分）。`:''}</div>
+    <div class="chart-note">“直接得分”高的才是真正的得分武器；“受迫送分”高的手段压迫性强；若某手段得分主要靠“白送”，它其实只是过渡球，别当杀招用。${best?`头号得分点：${knownText(best.name)}（${best.total} 分）。`:''}</div>
   </div>
   <div class="card">
     <div class="section-head"><h2>对方得分手段 · 我方怎么被拿分的</h2><span class="note">防守弱项分析 · 第 ②③ 层镜像</span></div>
     ${techTable(st.techB,'B')}
-    <div class="chart-note">重点盯“直接得分”占比最高的对方手段——那是我方防不住的球。${worst?`本局对方主要武器：${esc(worst.name)}（${worst.total} 分），针对性调整站位与出球限制。`:''}</div>
+    <div class="chart-note">重点盯“直接得分”占比最高的对方手段——那是我方防不住的球。${worst?`本局对方主要武器：${knownText(worst.name)}（${worst.total} 分），针对性调整站位与出球限制。`:''}</div>
   </div>`;
 }
 
@@ -1470,9 +2255,9 @@ function renderDetail(m, st, host){
     <td class="mono">${p.server==='A'?'我':'对'}发</td>
     <td class="mono">${p.sa}-${p.sb}</td>
     <td class="${p.scorer==='A'?'side-a':'side-b'}">${p.scorer==='A'?'我方':'对方'}</td>
-    <td>${esc(p.techName)}</td>
+    <td>${knownText(p.techName)}</td>
     <td class="mono" title="击球位置 → 落点">${zonePair(p)}</td>
-    <td><span class="cat-pill ${pillCls(p)}">${esc(outcomeLabel(p))}</span></td></tr>`).join('');
+    <td><span class="cat-pill ${pillCls(p)}">${knownText(outcomeLabel(p))}</span></td></tr>`).join('');
   host.innerHTML = `
   <div class="card">
     <div class="section-head"><h2>逐球明细</h2><span class="note">共 ${m.points.length} 球 · 位置列为“击球位置→落点”</span></div>
@@ -1570,7 +2355,7 @@ document.getElementById('app').addEventListener('click', e => {
   if (del){
     const id = del.dataset.del;
     const m = store.get(id);
-    confirmDialog('删除这场比赛？', `《${esc(m?.meta.eventName||'')}》的 ${m?.points.length||0} 球记录将被永久删除，且无法恢复。`, '确认删除', ()=>{
+    confirmDialog('删除这场比赛？', `《${userText(m?.meta.eventName||'')}》的 ${m?.points.length||0} 球记录将被永久删除，且无法恢复。`, '确认删除', ()=>{
       store.remove(id); router(); toast('已删除');
     }, true);
     return;
